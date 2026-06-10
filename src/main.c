@@ -3,14 +3,23 @@
 #include "debug.h"
 #include "gamestate.h"
 
-extern const unsigned char font_chr[];
-extern const unsigned int font_chr_size;
+extern const unsigned char bg_chr[];
+extern const unsigned int bg_chr_size;
+extern const unsigned char spr_chr[];
+extern const unsigned int spr_chr_size;
 
-/* upload the text font to CHR-RAM (PPU must be off) */
-void load_font(void)
+/* upload BG tiles (font + terrain) to CHR-RAM (PPU must be off) */
+void load_bg_chr(void)
 {
     vram_adr(0x0000);
-    vram_write((unsigned char *)font_chr, font_chr_size);
+    vram_write((unsigned char *)bg_chr, bg_chr_size);
+}
+
+/* upload sprite tiles to CHR-RAM (PPU must be off) */
+void load_spr_chr(void)
+{
+    vram_adr(0x1000);
+    vram_write((unsigned char *)spr_chr, spr_chr_size);
 }
 
 /* draw a string; font tiles are laid out as ASCII - 0x20 */

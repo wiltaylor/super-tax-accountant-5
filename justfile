@@ -24,7 +24,8 @@ default:
 [group('build')]
 assets:
     @mkdir -p {{build_dir}}/assets {{build_dir}}/gen
-    python3 tools/build_chr.py {{build_dir}}/assets/font.chr assets/tiles/font.txt
+    python3 tools/build_chr.py {{build_dir}}/assets/bg.chr assets/tiles/font.txt assets/tiles/bg_w1.txt
+    python3 tools/build_chr.py {{build_dir}}/assets/sprites.chr assets/tiles/sprites.txt
     python3 tools/build_music.py assets/music {{build_dir}}/gen/music_data.s
     python3 tools/build_sfx.py assets/sfx/sfx.txt {{build_dir}}/gen/sfx_data.s
 

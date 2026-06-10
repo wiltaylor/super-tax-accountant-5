@@ -16,7 +16,7 @@ unsigned char title_run(void)
 
     ppu_off();
     set_prg_bank(0);
-    load_font();
+    load_bg_chr();
     pal_bg(title_pal);
     vram_adr(NAMETABLE_A);
     vram_fill(0, 1024);
