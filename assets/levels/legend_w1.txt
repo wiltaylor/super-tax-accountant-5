@@ -1,0 +1,5 @@
+# World 1 (W-2 Warehouse) legend: <char> <metatile_id> [spawn]
+. 0
+C 1   # crate (solid)
+B 2   # brick (solid)
+= 3   # girder (one-way platform)

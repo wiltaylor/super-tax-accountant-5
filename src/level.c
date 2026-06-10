@@ -1,9 +1,26 @@
 #include "neslib.h"
 #include "defs.h"
-#include "level.h"
 #include "gamestate.h"
+#include "level.h"
+#include "player.h"
 
 unsigned char colbuf[32 * MAP_ROWS];
+unsigned int cam_x;
+unsigned char lvl_width;
+unsigned char lvl_spawn_col, lvl_spawn_row;
+
+static const u8 *lvl_pool; /* banked! valid only with the world bank mapped */
+static const u8 *lvl_cols;
+static unsigned int cam_max;
+static unsigned int next_col; /* next world column to decode/stream */
+
+/* per-frame vram update buffer: 2 tile columns + 7 attr writes + EOF */
+static unsigned char vbuf[88];
+static unsigned char vbuf_pos;
+
+/* banked level data (bank 1) */
+extern const u8 w1_pool[];
+extern const u8 w1l1[];
 
 /* metatile -> 4 CHR tiles (TL, TR, BL, BR) */
 static const u8 mt_tiles[][4] = {
@@ -20,35 +37,23 @@ static const u8 mt_props[] = {
     MT_PLATFORM, /* M_GIRDER */
 };
 
-/* M2 test map: one screen, 16x13 metatiles. Floor, some crates, a girder. */
-static const u8 test_map[MAP_ROWS][16] = {
-    { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 },
-    { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 },
-    { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 },
-    { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 },
-    { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 },
-    { 0,0,0,0,0,3,3,3,0,0,0,0,0,0,0,0 },
-    { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 },
-    { 0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0 },
-    { 0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0 },
-    { 0,0,1,1,0,0,0,0,0,0,0,2,2,0,0,0 },
-    { 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0 },
-    { 0,0,0,0,0,0,0,0,0,1,1,1,0,0,0,0 },
-    { 1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1 },
+static const u8 mt_pal[] = {
+    0, /* M_EMPTY */
+    1, /* M_CRATE: wood */
+    1, /* M_BRICK */
+    2, /* M_GIRDER: steel */
 };
 
-/* collision probe at world pixel (x, y) */
 unsigned char prop_at(unsigned int x, unsigned char y)
 {
     u8 col, row;
     if (y < MAP_TOP_PX) return MT_SOLID; /* HUD strip is a ceiling */
     row = (y - MAP_TOP_PX) >> 4;
-    if (row >= MAP_ROWS) return 0; /* below the playfield: fall out */
+    if (row >= MAP_ROWS) return 0; /* below the playfield */
     col = (x >> 4) & 31;
     return mt_props[colbuf[((u16)col * MAP_ROWS) + row]];
 }
 
-/* metatile id under (x, y) — used later for pickups */
 unsigned char mt_at(unsigned int x, unsigned char y)
 {
     u8 col, row;
@@ -59,37 +64,164 @@ unsigned char mt_at(unsigned int x, unsigned char y)
     return colbuf[((u16)col * MAP_ROWS) + row];
 }
 
-/* fill colbuf from the test map and draw it to nametable A (PPU off) */
-void level_init_test(void)
+/* decode world column c from banked level data into the ring buffer */
+static void decode_col(unsigned int c)
 {
-    u8 col, row, trow, mt;
-    const u8 *tiles;
+    u8 r;
+    u8 *dst = &colbuf[(u16)((u8)c & 31) * MAP_ROWS];
+    const u8 *src;
+    if (c >= lvl_width) {
+        for (r = 0; r < MAP_ROWS; ++r) dst[r] = 0;
+        return;
+    }
+    src = lvl_pool + ((u16)lvl_cols[c] * MAP_ROWS);
+    for (r = 0; r < MAP_ROWS; ++r) dst[r] = src[r];
+}
 
-    for (col = 0; col < 32; ++col) {
-        for (row = 0; row < MAP_ROWS; ++row) {
-            colbuf[((u16)col * MAP_ROWS) + row] =
-                (col < 16) ? test_map[row][col] : 0;
-        }
+/* nametable base for world column c */
+#define COL_NT(c) (((c) & 16) ? NAMETABLE_B : NAMETABLE_A)
+
+/* draw column c directly (PPU off), tiles only */
+static void draw_col_off(unsigned int c)
+{
+    u8 r, mt;
+    u16 adr = COL_NT(c) + 4 * 32 + (((u8)c & 15) << 1);
+    const u8 *cb = &colbuf[(u16)((u8)c & 31) * MAP_ROWS];
+
+    vram_inc(1); /* +32 per write: walk down a tile column */
+    vram_adr(adr);
+    for (r = 0; r < MAP_ROWS; ++r) {
+        mt = cb[r];
+        vram_put(mt_tiles[mt][0]);
+        vram_put(mt_tiles[mt][2]);
+    }
+    vram_adr(adr + 1);
+    for (r = 0; r < MAP_ROWS; ++r) {
+        mt = cb[r];
+        vram_put(mt_tiles[mt][1]);
+        vram_put(mt_tiles[mt][3]);
+    }
+    vram_inc(0);
+}
+
+/* attribute byte for the metatile pair (ce, ce+1) at attr row ar (1..7).
+ * attr row ar covers metatile rows 2ar-2 and 2ar-1. */
+static unsigned char attr_byte(unsigned int ce, unsigned char ar)
+{
+    u8 mr0 = (ar << 1) - 2;
+    u8 mr1 = mr0 + 1;
+    const u8 *cl = &colbuf[(u16)((u8)ce & 31) * MAP_ROWS];
+    const u8 *cr = &colbuf[(u16)((u8)(ce + 1) & 31) * MAP_ROWS];
+    u8 b = mt_pal[cl[mr0]] | (mt_pal[cr[mr0]] << 2);
+    if (mr1 < MAP_ROWS) {
+        b |= (mt_pal[cl[mr1]] << 4) | (mt_pal[cr[mr1]] << 6);
+    }
+    return b;
+}
+
+/* write attribute bytes for the pair containing column c (PPU off) */
+static void draw_attr_off(unsigned int c)
+{
+    u8 ar;
+    u16 ce = c & ~1;
+    u16 adr = COL_NT(c) + 0x3c0 + 8 + (((u8)c & 15) >> 1);
+    for (ar = 1; ar < 8; ++ar, adr += 8) {
+        vram_adr(adr);
+        vram_put(attr_byte(ce, ar));
+    }
+}
+
+void vbuf_reset(void)
+{
+    vbuf_pos = 0;
+    vbuf[0] = NT_UPD_EOF;
+}
+
+/* queue column c's tiles (and, on odd columns, the pair's attrs) */
+static void queue_col(unsigned int c)
+{
+    u8 r, mt, ar;
+    u16 adr = COL_NT(c) + 4 * 32 + (((u8)c & 15) << 1);
+    u16 aadr;
+    const u8 *cb = &colbuf[(u16)((u8)c & 31) * MAP_ROWS];
+    u8 i = vbuf_pos;
+
+    vbuf[i++] = (adr >> 8) | NT_UPD_VERT;
+    vbuf[i++] = adr & 0xff;
+    vbuf[i++] = MAP_ROWS * 2;
+    for (r = 0; r < MAP_ROWS; ++r) {
+        mt = cb[r];
+        vbuf[i++] = mt_tiles[mt][0];
+        vbuf[i++] = mt_tiles[mt][2];
+    }
+    ++adr;
+    vbuf[i++] = (adr >> 8) | NT_UPD_VERT;
+    vbuf[i++] = adr & 0xff;
+    vbuf[i++] = MAP_ROWS * 2;
+    for (r = 0; r < MAP_ROWS; ++r) {
+        mt = cb[r];
+        vbuf[i++] = mt_tiles[mt][1];
+        vbuf[i++] = mt_tiles[mt][3];
     }
 
-    /* draw map tiles: metatile row r occupies tile rows 4+2r, 5+2r */
-    for (trow = 0; trow < MAP_ROWS * 2; ++trow) {
-        vram_adr(NTADR_A(0, 4 + trow));
-        row = trow >> 1;
-        for (col = 0; col < 16; ++col) {
-            mt = test_map[row][col];
-            tiles = mt_tiles[mt];
-            if (trow & 1) {
-                vram_put(tiles[2]);
-                vram_put(tiles[3]);
-            } else {
-                vram_put(tiles[0]);
-                vram_put(tiles[1]);
-            }
+    if (c & 1) {
+        aadr = COL_NT(c) + 0x3c0 + 8 + (((u8)c & 15) >> 1);
+        for (ar = 1; ar < 8; ++ar, aadr += 8) {
+            vbuf[i++] = aadr >> 8;
+            vbuf[i++] = aadr & 0xff;
+            vbuf[i++] = attr_byte(c - 1, ar);
         }
     }
+    vbuf[i] = NT_UPD_EOF;
+    vbuf_pos = i;
+}
 
-    /* attribute table: palette 1 for the whole playfield */
-    vram_adr(NAMETABLE_A + 0x3c0);
-    vram_fill(0x55, 64);
+void level_load(unsigned char world, unsigned char level)
+{
+    unsigned int c;
+    const u8 *hdr;
+
+    /* M3: world 1 only; later worlds index a pointer table per bank */
+    (void)world;
+    (void)level;
+    set_prg_bank(1);
+    hdr = w1l1;
+    lvl_pool = w1_pool;
+
+    lvl_width = hdr[0];
+    lvl_spawn_col = hdr[1];
+    lvl_spawn_row = hdr[2];
+    lvl_cols = hdr + 7;
+
+    cam_x = 0;
+    cam_max = ((u16)lvl_width << 4) - 256;
+
+    for (c = 0; c < 17; ++c) {
+        decode_col(c);
+        draw_col_off(c);
+        draw_attr_off(c);
+    }
+    next_col = 17;
+    vbuf_reset();
+    set_vram_update(vbuf);
+}
+
+void camera_update(void)
+{
+    u16 px = p_x >> 4;
+    u16 want;
+
+    /* camera chases the player past the screen's first third; forward only */
+    if (px > cam_x + 112) {
+        want = px - 112;
+        if (want > cam_max) want = cam_max;
+        if (want > cam_x) cam_x = want;
+    }
+
+    /* stream the next column once it comes within 16px of the right edge */
+    if (next_col < lvl_width && ((u16)next_col << 4) < cam_x + 272) {
+        decode_col(next_col);
+        queue_col(next_col);
+        ++next_col;
+    }
 }

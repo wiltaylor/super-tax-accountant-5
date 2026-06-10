@@ -23,11 +23,12 @@ default:
 # Generate CHR, music, and SFX data from text asset definitions
 [group('build')]
 assets:
-    @mkdir -p {{build_dir}}/assets {{build_dir}}/gen
+    @mkdir -p {{build_dir}}/assets {{build_dir}}/gen/banks
     python3 tools/build_chr.py {{build_dir}}/assets/bg.chr assets/tiles/font.txt assets/tiles/bg_w1.txt
     python3 tools/build_chr.py {{build_dir}}/assets/sprites.chr assets/tiles/sprites.txt
     python3 tools/build_music.py assets/music {{build_dir}}/gen/music_data.s
     python3 tools/build_sfx.py assets/sfx/sfx.txt {{build_dir}}/gen/sfx_data.s
+    python3 tools/build_level.py assets/levels 1 {{build_dir}}/gen/banks/levels_w1.s
 
 # Compile, assemble, and link rom/game.nes; validates the header afterwards
 [group('build')]
@@ -43,7 +44,7 @@ build: assets && check
         ca65 {{build_dir}}/obj/$b.s -g -o {{build_dir}}/obj/$b.o
         objs+=({{build_dir}}/obj/$b.o)
     done
-    for s in src/asm/*.s; do
+    for s in src/asm/*.s {{build_dir}}/gen/banks/*.s; do
         b=$(basename "${s%.s}")
         ca65 "$s" -g -I vendor/neslib -I {{build_dir}}/gen \
             --bin-include-dir {{build_dir}}/assets -o {{build_dir}}/obj/$b.o

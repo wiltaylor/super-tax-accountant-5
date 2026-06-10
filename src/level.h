@@ -19,7 +19,22 @@
 /* collision ring buffer: 32 metatile columns x 13 rows, column-major */
 extern unsigned char colbuf[32 * MAP_ROWS];
 
+extern unsigned int cam_x;       /* camera world x, pixels, forward-only */
+extern unsigned char lvl_width;  /* level width in metatile columns */
+extern unsigned char lvl_spawn_col, lvl_spawn_row;
+
 unsigned char prop_at(unsigned int x, unsigned char y);
-void level_init_test(void);
+unsigned char mt_at(unsigned int x, unsigned char y);
+
+/* load level (maps the world's PRG bank; keeps it mapped), draw first
+ * screens with PPU off, reset camera */
+void level_load(unsigned char world, unsigned char level);
+
+/* per-frame: advance camera toward the player and stream new columns
+ * into the vram buffer; call between ppu_wait_nmi and scroll() */
+void camera_update(void);
+
+/* reset the per-frame vram buffer; call right after ppu_wait_nmi */
+void vbuf_reset(void);
 
 #endif

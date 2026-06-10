@@ -8,10 +8,10 @@
 /* 12.4 fixed point. Tunables. */
 #define ACCEL      3   /* run acceleration per frame */
 #define FRICTION   2
-#define MAX_RUN    24  /* 1.5 px/frame */
-#define GRAVITY    4   /* 0.25 px/frame^2 */
-#define MAX_FALL   64  /* 4 px/frame */
-#define JUMP_V     (-72) /* -4.5 px/frame */
+#define MAX_RUN    28  /* 1.75 px/frame */
+#define GRAVITY    5   /* ~0.3 px/frame^2 */
+#define MAX_FALL   72  /* 4.5 px/frame */
+#define JUMP_V     (-90) /* -5.6 px/frame: ~50px rise, ~3 metatiles */
 #define JUMP_CUT   (-24) /* releasing A caps rise at -1.5 px/frame */
 
 /* hitbox, relative to sprite origin (16x24 metasprite) */
@@ -43,7 +43,8 @@ void player_update(void)
 {
     u8 pad = g_pad;
     u16 nx, ny;
-    u8 px, py;
+    u16 px;
+    u8 py;
 
     /* --- horizontal input --- */
     if (pad & PAD_LEFT) {
@@ -76,6 +77,15 @@ void player_update(void)
     /* --- horizontal move + collide --- */
     nx = p_x + p_vx;
     if ((signed int)nx < 0) nx = 0;
+    /* camera never scrolls back: the left screen edge is a wall */
+    if ((nx >> 4) < cam_x + 1) {
+        nx = (cam_x + 1) << 4;
+        if (p_vx < 0) p_vx = 0;
+    }
+    if ((nx >> 4) > cam_x + 240 - 16) {
+        nx = (cam_x + 240 - 16) << 4;
+        if (p_vx > 0) p_vx = 0;
+    }
     px = nx >> 4;
     py = p_y >> 4;
     if (p_vx > 0) {
@@ -123,10 +133,10 @@ void player_update(void)
 
     ++p_anim;
 
-    DBG_PLAYER_X = p_x >> 4;
+    DBG_PLAYER_X = (p_x >> 4) - cam_x; /* screen-space x */
     DBG_PLAYER_Y = p_y >> 4;
-    DBG_T0 = (u8)p_vy;
-    DBG_T1 = p_on_ground | ((pad & PAD_A) ? 2 : 0) | ((g_trig & PAD_A) ? 4 : 0);
+    DBG_T0 = cam_x & 0xff; /* camera position for the test harness */
+    DBG_T1 = cam_x >> 8;
 }
 
 /* metasprites: dx, dy, tile, attr, ... 128 = end. attr 0x40 = hflip */
@@ -154,5 +164,5 @@ unsigned char player_draw(unsigned char sprid)
     } else {
         ms = p_facing ? ms_run2_l : ms_run2_r;
     }
-    return oam_meta_spr(p_x >> 4, p_y >> 4, sprid, ms);
+    return oam_meta_spr((p_x >> 4) - cam_x, p_y >> 4, sprid, ms);
 }

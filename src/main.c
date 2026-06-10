@@ -51,6 +51,9 @@ void main(void)
         case ST_GAME:
             state = game_run();
             break;
+        case ST_LEVEL_DONE:
+            state = level_done_run();
+            break;
         default:
             state = ST_TITLE;
             break;

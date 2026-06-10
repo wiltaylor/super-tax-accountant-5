@@ -3,6 +3,7 @@
 
 unsigned char title_run(void);
 unsigned char game_run(void);
+unsigned char level_done_run(void);
 
 /* pads are polled once per frame by the active state's loop */
 extern unsigned char g_pad;  /* held buttons */
