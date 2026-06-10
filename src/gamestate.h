@@ -7,6 +7,7 @@ unsigned char level_done_run(void);
 
 unsigned char game_over_run(void);
 unsigned char world_clear_run(void);
+unsigned char ending_run(void);
 
 /* pads are polled once per frame by the active state's loop */
 extern unsigned char g_pad;  /* held buttons */

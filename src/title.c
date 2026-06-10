@@ -42,14 +42,22 @@ unsigned char title_run(void)
         ++DBG_HEARTBEAT;
 
         if (pad_trigger(0) & PAD_START) {
-            sfx_play(SFX_START, 0);
+            play_sfx(SFX_START, 0);
             music_stop();
             g_lives = 3;
             g_world = 1;
-            /* debug: Select+Start = entity arena (l5), B+Start = boss arena (l6) */
+            /* debug: Select+Start = entity arena (l5); B+Start = boss
+             * arena (l6), d-pad picks the world (up=2 left=3 down=4 right=5) */
             g_level = 1;
-            if (pad_state(0) & PAD_SELECT) g_level = 5;
-            else if (pad_state(0) & PAD_B) g_level = 6;
+            if (pad_state(0) & PAD_SELECT) {
+                g_level = 5;
+            } else if (pad_state(0) & PAD_B) {
+                g_level = 6;
+                if (pad_state(0) & PAD_UP) g_world = 2;
+                else if (pad_state(0) & PAD_LEFT) g_world = 3;
+                else if (pad_state(0) & PAD_DOWN) g_world = 4;
+                else if (pad_state(0) & PAD_RIGHT) g_world = 5;
+            }
             p_has_shield = 0;
             p_has_rocket = 0;
             return ST_GAME;

@@ -130,5 +130,17 @@ function H.finish(testname)
   emu.exit()
 end
 
+-- Scan the OAM shadow ($0200) for a sprite using `tile`; returns x, y or nil.
+function H.find_sprite(tile)
+  for i = 0, 63 do
+    local base = 0x0200 + i * 4
+    if memory.readbyte(base + 1) == tile then
+      return memory.readbyte(base + 3), memory.readbyte(base)
+    end
+  end
+  return nil
+end
+
 emu.speedmode("maximum")
 return H
+

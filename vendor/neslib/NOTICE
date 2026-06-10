@@ -4,3 +4,5 @@ local patches:
     instead of FamiToneUpdate, because music data lives in switchable PRG bank 0.
   - crt0.s/nrom_256_vert.cfg/music.s/sounds.s kept here as pristine reference;
     the adapted versions used by the build are src/asm/crt0.s and cfg/game.cfg.
+  - famitone2.s: FT_PITCH_FIX defined as 0 when only one of PAL/NTSC is
+    enabled (upstream leaves it undefined, which fails to assemble).

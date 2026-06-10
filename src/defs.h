@@ -49,4 +49,7 @@ unsigned char __fastcall__ get_prg_bank(void);
 /* music_play with bank 0 (music data) mapped; restores the caller's bank */
 void play_song(unsigned char song);
 
+/* sfx_play with bank 0 (sfx data) mapped; restores the caller's bank */
+void play_sfx(unsigned char n, unsigned char ch);
+
 #endif

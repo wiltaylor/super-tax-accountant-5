@@ -9,7 +9,7 @@ rom       := rom_dir / name + '.nes'
 cfg       := 'cfg/game.cfg'
 fceux     := env('FCEUX', 'fceux')
 root      := justfile_directory()
-cflags    := '-Oirs --target nes --add-source -I vendor/neslib -I src'
+cflags    := '-Oirs --static-locals --target nes --add-source -I vendor/neslib -I src'
 
 # headless wrapper: empty when a display exists, xvfb-run otherwise
 _headless := if env('DISPLAY', '') == '' { 'xvfb-run -a' } else { '' }
@@ -29,6 +29,10 @@ assets:
     python3 tools/build_music.py assets/music {{build_dir}}/gen/music_data.s
     python3 tools/build_sfx.py assets/sfx/sfx.txt {{build_dir}}/gen/sfx_data.s
     python3 tools/build_level.py assets/levels 1 {{build_dir}}/gen/banks/levels_w1.s
+    python3 tools/build_level.py assets/levels 2 {{build_dir}}/gen/banks/levels_w2.s
+    python3 tools/build_level.py assets/levels 3 {{build_dir}}/gen/banks/levels_w3.s
+    python3 tools/build_level.py assets/levels 4 {{build_dir}}/gen/banks/levels_w4.s
+    python3 tools/build_level.py assets/levels 5 {{build_dir}}/gen/banks/levels_w5.s
 
 # Compile, assemble, and link rom/game.nes; validates the header afterwards
 [group('build')]

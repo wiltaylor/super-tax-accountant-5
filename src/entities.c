@@ -71,7 +71,7 @@ void player_shoot(void)
     e_x[0] = p_x + (p_facing ? 0 : (12 << 4));
     e_y[0] = p_y + (10 << 4);
     e_vx[0] = p_facing ? -48 : 48;
-    sfx_play(SFX_SHOOT, 1);
+    play_sfx(SFX_SHOOT, 1);
 }
 
 /* AABB overlap with the player (world pixel coords) */
@@ -136,7 +136,7 @@ void ents_update(void)
                 if (p_vy > 0 && (p_y >> 4) + 24 < (e_y[i] >> 4) + 10) {
                     ent_free(i); /* stomped! */
                     p_vy = -60;
-                    sfx_play(SFX_STOMP, 1);
+                    play_sfx(SFX_STOMP, 1);
                 } else {
                     player_damage();
                 }
@@ -160,21 +160,21 @@ void ents_update(void)
             if (hits_player(i, 15)) {
                 p_has_shield = 1;
                 ent_free(i);
-                sfx_play(SFX_POWER, 1);
+                play_sfx(SFX_POWER, 1);
             }
             break;
         case ET_ROCKET:
             if (hits_player(i, 15)) {
                 p_has_rocket = 1;
                 ent_free(i);
-                sfx_play(SFX_POWER, 1);
+                play_sfx(SFX_POWER, 1);
             }
             break;
         case ET_COFFEE:
             if (hits_player(i, 15)) {
                 p_coffee = 150; /* ticks down every 4 frames: ~10s */
                 ent_free(i);
-                sfx_play(SFX_POWER, 1);
+                play_sfx(SFX_POWER, 1);
             }
             break;
 
@@ -208,7 +208,7 @@ void ents_update(void)
                     (e_y[j] >> 4) + 15 < (e_y[i] >> 4)) continue;
                 ent_free(j);
                 ent_free(i);
-                sfx_play(SFX_STOMP, 1);
+                play_sfx(SFX_STOMP, 1);
                 break;
             }
             break;

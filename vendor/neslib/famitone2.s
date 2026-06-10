@@ -22,8 +22,12 @@
 
 	.if(FT_PAL_SUPPORT)
 	.if(FT_NTSC_SUPPORT)
-FT_PITCH_FIX = (FT_PAL_SUPPORT|FT_NTSC_SUPPORT)			;add PAL/NTSC pitch correction code only when both modes are enabled
+FT_PITCH_FIX = 1			;add PAL/NTSC pitch correction code only when both modes are enabled
+	.else
+FT_PITCH_FIX = 0			;PATCHED: define as 0 so single-mode builds assemble
 	.endif
+	.else
+FT_PITCH_FIX = 0			;PATCHED: define as 0 so single-mode builds assemble
 	.endif
 
 FT_DPCM_PTR		= (FT_DPCM_OFF&$3fff)>>6

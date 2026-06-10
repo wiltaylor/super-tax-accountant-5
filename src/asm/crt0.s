@@ -29,7 +29,7 @@ FT_SFX_STREAMS = 4              ;number of sound effects played at once, 1..4
 FT_BASE_ADR     =$0100  ;page in RAM for famitone2 variables
 
 .define FT_THREAD       1
-.define FT_PAL_SUPPORT  1
+.define FT_PAL_SUPPORT  0
 .define FT_NTSC_SUPPORT 1
 
 PPU_CTRL            =$2000
@@ -251,8 +251,6 @@ FamiToneUpdateBanked:
 
 music_data:
     .include "music_data.s"
-
-.segment "RODATA"
 
 .if(FT_SFX_ENABLE)
 sounds_data:

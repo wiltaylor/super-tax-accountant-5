@@ -1,0 +1,12 @@
+# World 1 (W-2 Warehouse) legend: <char> <metatile_id> [spawn]
+. 0
+C 1   # crate (solid)
+B 2   # brick (solid)
+= 3   # girder (one-way platform)
+r 4   # receipt (collectible)
+s 16 spawn  # stapler-crab enemy
+p 17 spawn  # paper plane enemy
+S 18 spawn  # deduction shield
+R 19 spawn  # receipt rocket
+K 20 spawn  # coffee of focus
+x 5   # pencil spikes (hazard)

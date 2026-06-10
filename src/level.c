@@ -23,16 +23,25 @@ static unsigned char vbuf[128];
 static unsigned char vbuf_pos;
 static unsigned int hud_shown;
 
-/* banked level data (bank 1) */
-extern const u8 w1_pool[];
-extern const u8 w1l1[];
-extern const u8 w1l2[];
-extern const u8 w1l3[];
-extern const u8 w1l4[];
-extern const u8 w1l5[];
-extern const u8 w1l6[];
+/* banked level data: world N lives in PRG bank N */
+extern const u8 w1_pool[], w1l1[], w1l2[], w1l3[], w1l4[], w1l5[], w1l6[];
+extern const u8 w2_pool[], w2l1[], w2l2[], w2l3[], w2l4[], w2l6[];
+extern const u8 w3_pool[], w3l1[], w3l2[], w3l3[], w3l4[], w3l6[];
+extern const u8 w4_pool[], w4l1[], w4l2[], w4l3[], w4l4[], w4l6[];
+extern const u8 w5_pool[], w5l1[], w5l2[], w5l3[], w5l4[], w5l6[];
 
 static const u8 *const w1_levels[] = { w1l1, w1l2, w1l3, w1l4, w1l5, w1l6 };
+static const u8 *const w2_levels[] = { w2l1, w2l2, w2l3, w2l4, w2l1, w2l6 };
+static const u8 *const w3_levels[] = { w3l1, w3l2, w3l3, w3l4, w3l1, w3l6 };
+static const u8 *const w4_levels[] = { w4l1, w4l2, w4l3, w4l4, w4l1, w4l6 };
+static const u8 *const w5_levels[] = { w5l1, w5l2, w5l3, w5l4, w5l1, w5l6 };
+
+static const u8 *const *const world_levels[] = {
+    w1_levels, w2_levels, w3_levels, w4_levels, w5_levels
+};
+static const u8 *const world_pools[] = {
+    w1_pool, w2_pool, w3_pool, w4_pool, w5_pool
+};
 
 unsigned int g_refund;
 
@@ -202,11 +211,9 @@ void level_load(unsigned char world, unsigned char level)
     const u8 *hdr;
     u16 spawn_off;
 
-    /* world 1 only so far; later worlds index per-bank tables */
-    (void)world;
-    set_prg_bank(1);
-    hdr = w1_levels[level - 1];
-    lvl_pool = w1_pool;
+    set_prg_bank(world); /* world N data lives in bank N */
+    hdr = world_levels[world - 1][level - 1];
+    lvl_pool = world_pools[world - 1];
 
     lvl_width = hdr[0];
     lvl_spawn_col = hdr[1];
@@ -242,7 +249,7 @@ void level_collect(unsigned int x, unsigned char y)
     colbuf[((u16)((u8)col & 31) * MAP_ROWS) + row] = M_EMPTY;
     ++g_refund;
     DBG_REFUND = (u8)g_refund;
-    sfx_play(SFX_COLLECT, 1);
+    play_sfx(SFX_COLLECT, 1);
 
     /* queue clearing the 2x2 tile block */
     adr = COL_NT(col) + ((4 + ((u16)row << 1)) << 5) + (((u8)col & 15) << 1);

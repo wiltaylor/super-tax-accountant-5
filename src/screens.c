@@ -35,6 +35,11 @@ unsigned char level_done_run(void)
     return ST_GAME;
 }
 
+static const char *const world_names[5] = {
+    "W-2 WAREHOUSE", "DEDUCTION DESERT", "LOOPHOLE LAGOON",
+    "CAPITAL GAINS CASTLE", "I.R.S. HEADQUARTERS"
+};
+
 unsigned char world_clear_run(void)
 {
     u8 i;
@@ -44,16 +49,52 @@ unsigned char world_clear_run(void)
     oam_clear();
     vram_adr(NAMETABLE_A);
     vram_fill(0, 1024);
-    put_str(NTADR_A(8, 12), "W-2 WAREHOUSE CLEAR!");
-    put_str(NTADR_A(6, 15), "THE AUDIT CONTINUES...");
+    put_str(NTADR_A(6, 12), world_names[g_world - 1]);
+    put_str(NTADR_A(13, 14), "CLEAR!");
+    put_str(NTADR_A(6, 17), "THE AUDIT CONTINUES...");
+    put_str(NTADR_A(8, 20), "BONUS REFUND LIFE!");
     scroll(0, 0);
     ppu_on_all();
+    play_song(SONG_CLEAR);
 
     for (i = 0; i < 240; ++i) {
         ppu_wait_nmi();
         ++DBG_HEARTBEAT;
     }
-    /* next world arrives in M7; loop back to the title for now */
+
+    ++g_lives; /* finishing a world earns a life */
+    ++g_world;
+    g_level = 1;
+    if (g_world > 5) return ST_ENDING;
+    return ST_GAME;
+}
+
+unsigned char ending_run(void)
+{
+    unsigned int i;
+
+    ppu_off();
+    set_vram_update(NULL);
+    oam_clear();
+    vram_adr(NAMETABLE_A);
+    vram_fill(0, 1024);
+    put_str(NTADR_A(5, 8), "THE PENALTY PHANTOM IS");
+    put_str(NTADR_A(5, 10), "DEDUCTED FROM EXISTENCE!");
+    put_str(NTADR_A(4, 14), "THE WORLD'S TAXES ARE SAFE");
+    put_str(NTADR_A(7, 16), "ONCE MORE. UNTIL...");
+    put_str(NTADR_A(9, 20), "SUPER TAX");
+    put_str(NTADR_A(8, 22), "ACCOUNTANT 6?");
+    put_str(NTADR_A(11, 26), "THE END");
+    scroll(0, 0);
+    ppu_on_all();
+    play_song(SONG_TITLE);
+
+    for (i = 0; i < 900; ++i) {
+        ppu_wait_nmi();
+        ++DBG_HEARTBEAT;
+        if (pad_trigger(0) & PAD_START) break;
+    }
+    music_stop();
     return ST_TITLE;
 }
 

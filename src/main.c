@@ -38,6 +38,15 @@ void play_song(unsigned char song)
     set_prg_bank(old);
 }
 
+/* sfx data also lives in bank 0 (the NMI driver maps bank 0 itself) */
+void play_sfx(unsigned char n, unsigned char ch)
+{
+    u8 old = get_prg_bank();
+    set_prg_bank(0);
+    sfx_play(n, ch);
+    set_prg_bank(old);
+}
+
 /* draw a string; font tiles are laid out as ASCII - 0x20 */
 void put_str(unsigned int adr, const char *str)
 {
@@ -79,6 +88,10 @@ void main(void)
         case ST_WORLD_CLEAR:
             set_prg_bank(6);
             state = world_clear_run();
+            break;
+        case ST_ENDING:
+            set_prg_bank(6);
+            state = ending_run();
             break;
         default:
             state = ST_TITLE;

@@ -55,13 +55,13 @@ void player_damage(void)
     if (p_has_shield) {
         p_has_shield = 0;
         p_iframes = 90;
-        sfx_play(SFX_HURT, 1);
+        play_sfx(SFX_HURT, 1);
         return;
     }
     if (p_has_rocket) {
         p_has_rocket = 0;
         p_iframes = 90;
-        sfx_play(SFX_HURT, 1);
+        play_sfx(SFX_HURT, 1);
         return;
     }
     p_dead = 1;
@@ -95,7 +95,7 @@ void player_update(void)
     if ((g_trig & PAD_A) && p_on_ground) {
         p_vy = JUMP_V;
         p_on_ground = 0;
-        sfx_play(SFX_JUMP, 0);
+        play_sfx(SFX_JUMP, 0);
     }
     if (g_trig & PAD_B) {
         player_shoot();

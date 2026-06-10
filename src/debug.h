@@ -19,6 +19,7 @@
 #define DBG_FLAGS     (*(volatile unsigned char *)0xFB) /* 1=shield 2=rocket 4=coffee 8=iframes */
 #define DBG_ENTS      (*(volatile unsigned char *)0xFC) /* live entity count */
 #define DBG_BOSS      (*(volatile unsigned char *)0xFD) /* boss hp (0 = none/dead) */
+#define DBG_BPHASE    (*(volatile unsigned char *)0xFE) /* boss phase: 0 move 1 pause 2 dying */
 #define DBG_MAGIC     (*(volatile unsigned char *)0xFF) /* 0xA5 once init is done */
 
 #define DBG_MAGIC_VAL 0xA5

@@ -13,11 +13,28 @@ unsigned char g_lives;
 unsigned char g_world;
 unsigned char g_level;
 
-static const unsigned char game_bg_pal[16] = {
-    0x0f, 0x30, 0x28, 0x21, /* pal 0: text (HUD) */
-    0x0f, 0x27, 0x17, 0x30, /* pal 1: wood crates / brick */
-    0x0f, 0x2d, 0x10, 0x16, /* pal 2: steel girders */
-    0x0f, 0x30, 0x2a, 0x16, /* pal 3: receipt paper */
+/* per-world background palettes: same tiles, different worlds */
+static const unsigned char world_bg_pal[5][16] = {
+    { 0x0f, 0x30, 0x28, 0x21,   /* W1 W-2 Warehouse: wood */
+      0x0f, 0x27, 0x17, 0x30,
+      0x0f, 0x2d, 0x10, 0x16,
+      0x0f, 0x30, 0x2a, 0x16 },
+    { 0x0f, 0x30, 0x28, 0x21,   /* W2 Deduction Desert: sand */
+      0x0f, 0x28, 0x18, 0x30,
+      0x0f, 0x37, 0x17, 0x06,
+      0x0f, 0x30, 0x2a, 0x16 },
+    { 0x0f, 0x30, 0x28, 0x21,   /* W3 Loophole Lagoon: water */
+      0x0f, 0x2c, 0x1c, 0x30,
+      0x0f, 0x21, 0x11, 0x2b,
+      0x0f, 0x30, 0x2a, 0x16 },
+    { 0x0f, 0x30, 0x28, 0x21,   /* W4 Capital Gains Castle: stone+gold */
+      0x0f, 0x10, 0x00, 0x28,
+      0x0f, 0x28, 0x18, 0x16,
+      0x0f, 0x30, 0x2a, 0x16 },
+    { 0x0f, 0x30, 0x28, 0x21,   /* W5 IRS Headquarters: red tape */
+      0x0f, 0x16, 0x06, 0x30,
+      0x0f, 0x00, 0x2d, 0x16,
+      0x0f, 0x30, 0x2a, 0x16 },
 };
 
 static const unsigned char game_spr_pal[16] = {
@@ -37,7 +54,7 @@ unsigned char game_run(void)
     set_vram_update(NULL);
     load_bg_chr();
     load_spr_chr();
-    pal_bg(game_bg_pal);
+    pal_bg(world_bg_pal[g_world - 1]);
     pal_spr(game_spr_pal);
     vram_adr(NAMETABLE_A);
     vram_fill(0, 1024);
@@ -97,20 +114,27 @@ unsigned char game_run(void)
         if ((lvl_flags & 1) && !boss_done) {
             if (!boss_active && cam_x >= cam_max) {
                 boss_start();
-                hud_queue_text(1, 2, "AUDITRON");
+                {
+                    static const char *const boss_names[5] = {
+                        "AUDITRON", "TURBO TAXMAN", "AUDITRON MK2",
+                        "TURBO TAXMAN", "PENALTY PHANTOM"
+                    };
+                    hud_queue_text(1, 2, boss_names[g_world - 1]);
+                }
                 boss_hud = 0xff;
             }
             DBG_STATE = boss_active ? ST_BOSS : ST_GAME;
             if (boss_active && boss_hud != boss_hp) {
-                static char hpstr[2] = "0";
+                static char hpstr[3] = "00";
                 boss_hud = boss_hp;
-                hpstr[0] = '0' + boss_hp;
-                hud_queue_text(10, 2, hpstr);
+                hpstr[0] = (boss_hp > 9) ? '1' : ' ';
+                hpstr[1] = '0' + (boss_hp > 9 ? boss_hp - 10 : boss_hp);
+                hud_queue_text(17, 2, hpstr);
             }
         }
         if (boss_done && boss_hud != 0xfe) {
             boss_hud = 0xfe;
-            hud_queue_text(1, 2, "          ");
+            hud_queue_text(1, 2, "                  ");
         }
 
         /* death: enemy hit without protection, or fell into a pit */
