@@ -1,8 +1,10 @@
 #include "neslib.h"
 #include "defs.h"
+#include "debug.h"
 #include "gamestate.h"
 #include "level.h"
 #include "player.h"
+#include "entities.h"
 
 unsigned char colbuf[32 * MAP_ROWS];
 unsigned int cam_x;
@@ -14,13 +16,20 @@ static const u8 *lvl_cols;
 static unsigned int cam_max;
 static unsigned int next_col; /* next world column to decode/stream */
 
-/* per-frame vram update buffer: 2 tile columns + 7 attr writes + EOF */
-static unsigned char vbuf[88];
+/* per-frame vram update buffer: 2 tile columns + 7 attr writes
+ * + up to two pickup clears + EOF */
+static unsigned char vbuf[128];
 static unsigned char vbuf_pos;
+static unsigned int hud_shown;
 
 /* banked level data (bank 1) */
 extern const u8 w1_pool[];
 extern const u8 w1l1[];
+extern const u8 w1l2[];
+
+static const u8 *const w1_levels[] = { w1l1, w1l2 };
+
+unsigned int g_refund;
 
 /* metatile -> 4 CHR tiles (TL, TR, BL, BR) */
 static const u8 mt_tiles[][4] = {
@@ -28,6 +37,7 @@ static const u8 mt_tiles[][4] = {
     { 0x40, 0x41, 0x42, 0x43 }, /* M_CRATE */
     { 0x44, 0x45, 0x46, 0x47 }, /* M_BRICK */
     { 0x48, 0x49, 0x4a, 0x4b }, /* M_GIRDER */
+    { 0x4c, 0x4d, 0x4e, 0x4f }, /* M_RECEIPT */
 };
 
 static const u8 mt_props[] = {
@@ -35,6 +45,7 @@ static const u8 mt_props[] = {
     MT_SOLID,    /* M_CRATE */
     MT_SOLID,    /* M_BRICK */
     MT_PLATFORM, /* M_GIRDER */
+    MT_PICKUP,   /* M_RECEIPT */
 };
 
 static const u8 mt_pal[] = {
@@ -42,6 +53,7 @@ static const u8 mt_pal[] = {
     1, /* M_CRATE: wood */
     1, /* M_BRICK */
     2, /* M_GIRDER: steel */
+    3, /* M_RECEIPT: paper */
 };
 
 unsigned char prop_at(unsigned int x, unsigned char y)
@@ -180,21 +192,25 @@ void level_load(unsigned char world, unsigned char level)
 {
     unsigned int c;
     const u8 *hdr;
+    u16 spawn_off;
 
-    /* M3: world 1 only; later worlds index a pointer table per bank */
+    /* world 1 only so far; later worlds index per-bank tables */
     (void)world;
-    (void)level;
     set_prg_bank(1);
-    hdr = w1l1;
+    hdr = w1_levels[level - 1];
     lvl_pool = w1_pool;
 
     lvl_width = hdr[0];
     lvl_spawn_col = hdr[1];
     lvl_spawn_row = hdr[2];
+    spawn_off = hdr[5] | ((u16)hdr[6] << 8);
     lvl_cols = hdr + 7;
 
     cam_x = 0;
     cam_max = ((u16)lvl_width << 4) - 256;
+    g_refund = 0;
+    hud_shown = 0xffff; /* force first HUD digit draw */
+    DBG_REFUND = 0;
 
     for (c = 0; c < 17; ++c) {
         decode_col(c);
@@ -204,6 +220,73 @@ void level_load(unsigned char world, unsigned char level)
     next_col = 17;
     vbuf_reset();
     set_vram_update(vbuf);
+    ents_init(hdr + spawn_off);
+}
+
+void level_collect(unsigned int x, unsigned char y)
+{
+    u8 i, row;
+    u16 col = x >> 4;
+    u16 adr;
+
+    row = (y - MAP_TOP_PX) >> 4;
+    colbuf[((u16)((u8)col & 31) * MAP_ROWS) + row] = M_EMPTY;
+    ++g_refund;
+    DBG_REFUND = (u8)g_refund;
+    sfx_play(SFX_COLLECT, 1);
+
+    /* queue clearing the 2x2 tile block */
+    adr = COL_NT(col) + ((4 + ((u16)row << 1)) << 5) + (((u8)col & 15) << 1);
+    i = vbuf_pos;
+    vbuf[i++] = (adr >> 8) | NT_UPD_VERT;
+    vbuf[i++] = adr & 0xff;
+    vbuf[i++] = 2;
+    vbuf[i++] = 0;
+    vbuf[i++] = 0;
+    ++adr;
+    vbuf[i++] = (adr >> 8) | NT_UPD_VERT;
+    vbuf[i++] = adr & 0xff;
+    vbuf[i++] = 2;
+    vbuf[i++] = 0;
+    vbuf[i++] = 0;
+    vbuf[i] = NT_UPD_EOF;
+    vbuf_pos = i;
+}
+
+/* HUD refund digits live at (20,1): "REFUND $NNNN00" */
+void hud_update(void)
+{
+    u16 v;
+    u8 i, d;
+    u16 adr_a = NTADR_A(20, 1);
+    u16 adr_b = NTADR_B(20, 1);
+
+    if (vbuf_pos != 0) return; /* busy frame (column streamed): retry later */
+    if (g_refund == hud_shown) return;
+    hud_shown = g_refund;
+
+    v = g_refund;
+    i = vbuf_pos;
+    /* 4 digits, leading zeros, then fixed "00" drawn at init */
+    {
+        u8 dig[4];
+        dig[0] = v / 1000;
+        v -= (u16)dig[0] * 1000;
+        dig[1] = v / 100;
+        v -= (u16)dig[1] * 100;
+        dig[2] = v / 10;
+        dig[3] = v - dig[2] * 10;
+        for (d = 0; d < 4; ++d) {
+            vbuf[i++] = adr_a >> 8;
+            vbuf[i++] = (adr_a & 0xff) + d;
+            vbuf[i++] = 0x10 + dig[d]; /* '0' tile */
+            vbuf[i++] = adr_b >> 8;
+            vbuf[i++] = (adr_b & 0xff) + d;
+            vbuf[i++] = 0x10 + dig[d];
+        }
+    }
+    vbuf[i] = NT_UPD_EOF;
+    vbuf_pos = i;
 }
 
 void camera_update(void)

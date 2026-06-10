@@ -5,12 +5,14 @@
 #define MT_SOLID    0x01
 #define MT_PLATFORM 0x02 /* one-way: solid only when landing from above */
 #define MT_HAZARD   0x04
+#define MT_PICKUP   0x08
 
 /* metatile ids */
-#define M_EMPTY  0
-#define M_CRATE  1
-#define M_BRICK  2
-#define M_GIRDER 3
+#define M_EMPTY   0
+#define M_CRATE   1
+#define M_BRICK   2
+#define M_GIRDER  3
+#define M_RECEIPT 4
 
 /* playfield geometry: 13 metatile rows below a 4-tile-row HUD strip */
 #define MAP_TOP_PX 32
@@ -36,5 +38,14 @@ void camera_update(void);
 
 /* reset the per-frame vram buffer; call right after ppu_wait_nmi */
 void vbuf_reset(void);
+
+/* collect the pickup metatile at world pixel (x, y): clears it from the
+ * map + screen, bumps the refund counter, plays the sfx */
+void level_collect(unsigned int x, unsigned char y);
+
+/* queue the HUD refund display if it changed (skips on busy frames) */
+void hud_update(void);
+
+extern unsigned int g_refund; /* receipts collected */
 
 #endif

@@ -2,6 +2,7 @@
 #include "defs.h"
 #include "debug.h"
 #include "gamestate.h"
+#include "player.h"
 
 static const unsigned char title_pal[16] = {
     0x0f, 0x30, 0x28, 0x21, /* white / yellow / cyan on black */
@@ -39,6 +40,12 @@ unsigned char title_run(void)
         if (pad_trigger(0) & PAD_START) {
             sfx_play(SFX_START, 0);
             music_stop();
+            g_lives = 3;
+            g_world = 1;
+            /* debug: Select+Start starts the entity test arena (w1l2) */
+            g_level = (pad_state(0) & PAD_SELECT) ? 2 : 1;
+            p_has_shield = 0;
+            p_has_rocket = 0;
             return ST_GAME;
         }
 

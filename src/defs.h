@@ -25,7 +25,13 @@ enum {
 /* sound effects — ids match assets/sfx/sfx.txt */
 enum {
     SFX_BLIP = 0,
-    SFX_START = 1
+    SFX_START = 1,
+    SFX_JUMP = 2,
+    SFX_STOMP = 3,
+    SFX_COLLECT = 4,
+    SFX_SHOOT = 5,
+    SFX_HURT = 6,
+    SFX_POWER = 7
 };
 
 /* songs — ids match assets/music/ *.txt */

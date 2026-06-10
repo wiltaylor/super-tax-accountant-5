@@ -4,9 +4,13 @@
 #include "gamestate.h"
 #include "level.h"
 #include "player.h"
+#include "entities.h"
 
 unsigned char g_pad;
 unsigned char g_trig;
+unsigned char g_lives;
+unsigned char g_world;
+unsigned char g_level;
 
 static const unsigned char game_bg_pal[16] = {
     0x0f, 0x30, 0x28, 0x21, /* pal 0: text (HUD) */
@@ -38,21 +42,24 @@ unsigned char game_run(void)
     vram_adr(NAMETABLE_B);
     vram_fill(0, 1024);
 
-    level_load(1, 1);
+    level_load(g_world, g_level);
 
     /* HUD in both nametables so it survives horizontal scrolling */
-    put_str(NTADR_A(1, 1), "WORLD 1-1  REFUND 0");
-    put_str(NTADR_B(1, 1), "WORLD 1-1  REFUND 0");
+    put_str(NTADR_A(1, 1), "WORLD 1-1  REFUND $000000");
+    put_str(NTADR_B(1, 1), "WORLD 1-1  REFUND $000000");
 
     player_init((u16)lvl_spawn_col << 4,
                 ((lvl_spawn_row + 1) << 4) + MAP_TOP_PX - 24);
 
+    /* shield glow: suit turns teal while the deduction shield is held */
+    pal_col(0x13, p_has_shield ? 0x2c : 0x01);
+
     scroll(0, 0);
     ppu_on_all();
 
-    DBG_WORLD = 1;
-    DBG_LEVEL = 1;
-    DBG_LIVES = 3;
+    DBG_WORLD = g_world;
+    DBG_LEVEL = g_level;
+    DBG_LIVES = g_lives;
 
     while (1) {
         ppu_wait_nmi();
@@ -63,14 +70,28 @@ unsigned char game_run(void)
         g_pad = pad_state(0);
 
         player_update();
+        ents_update();
         camera_update();
+        hud_update();
         scroll(cam_x & 0x1ff, 0);
 
+        pal_col(0x13, p_has_shield ? 0x2c : 0x01);
+
         sprid = player_draw(0);
+        sprid = ents_draw(sprid);
         oam_hide_rest(sprid);
 
-        /* fell into a pit: restart the level */
-        if ((p_y >> 4) > 235 && p_vy > 0) {
+        /* death: enemy hit without protection, or fell into a pit */
+        if (p_dead || ((p_y >> 4) > 235 && p_vy > 0)) {
+            u8 i;
+            sfx_play(SFX_HURT, 1);
+            for (i = 0; i < 60; ++i) {
+                ppu_wait_nmi();
+                ++DBG_HEARTBEAT;
+            }
+            --g_lives;
+            DBG_LIVES = g_lives;
+            if (g_lives == 0) return ST_GAME_OVER;
             return ST_GAME;
         }
 
@@ -101,6 +122,27 @@ unsigned char level_done_run(void)
     ppu_on_all();
 
     for (i = 0; i < 180; ++i) {
+        ppu_wait_nmi();
+        ++DBG_HEARTBEAT;
+    }
+    return ST_TITLE;
+}
+
+unsigned char game_over_run(void)
+{
+    u8 i;
+
+    ppu_off();
+    set_vram_update(NULL);
+    oam_clear();
+    vram_adr(NAMETABLE_A);
+    vram_fill(0, 1024);
+    put_str(NTADR_A(11, 13), "GAME OVER");
+    put_str(NTADR_A(7, 16), "THE IRS ALWAYS WINS");
+    scroll(0, 0);
+    ppu_on_all();
+
+    for (i = 0; i < 240; ++i) {
         ppu_wait_nmi();
         ++DBG_HEARTBEAT;
     }

@@ -4,6 +4,7 @@
 #include "gamestate.h"
 #include "level.h"
 #include "player.h"
+#include "entities.h"
 
 /* 12.4 fixed point. Tunables. */
 #define ACCEL      3   /* run acceleration per frame */
@@ -26,6 +27,11 @@ signed int p_vx;
 signed int p_vy;
 unsigned char p_on_ground;
 unsigned char p_facing;
+unsigned char p_has_shield;
+unsigned char p_has_rocket;
+unsigned char p_coffee;
+unsigned char p_iframes;
+unsigned char p_dead;
 static unsigned char p_anim;
 
 void player_init(unsigned int x_px, unsigned char y_px)
@@ -37,6 +43,28 @@ void player_init(unsigned int x_px, unsigned char y_px)
     p_on_ground = 0;
     p_facing = 0;
     p_anim = 0;
+    p_coffee = 0;
+    p_iframes = 0;
+    p_dead = 0;
+    /* shield/rocket persist across levels and deaths */
+}
+
+void player_damage(void)
+{
+    if (p_coffee || p_iframes) return;
+    if (p_has_shield) {
+        p_has_shield = 0;
+        p_iframes = 90;
+        sfx_play(SFX_HURT, 1);
+        return;
+    }
+    if (p_has_rocket) {
+        p_has_rocket = 0;
+        p_iframes = 90;
+        sfx_play(SFX_HURT, 1);
+        return;
+    }
+    p_dead = 1;
 }
 
 void player_update(void)
@@ -46,25 +74,31 @@ void player_update(void)
     u16 px;
     u8 py;
 
+    s8 maxrun = MAX_RUN + (p_coffee ? 10 : 0);
+
     /* --- horizontal input --- */
     if (pad & PAD_LEFT) {
         p_facing = 1;
         p_vx -= ACCEL;
-        if (p_vx < -MAX_RUN) p_vx = -MAX_RUN;
+        if (p_vx < -maxrun) p_vx = -maxrun;
     } else if (pad & PAD_RIGHT) {
         p_facing = 0;
         p_vx += ACCEL;
-        if (p_vx > MAX_RUN) p_vx = MAX_RUN;
+        if (p_vx > maxrun) p_vx = maxrun;
     } else {
         if (p_vx > FRICTION) p_vx -= FRICTION;
         else if (p_vx < -FRICTION) p_vx += FRICTION;
         else p_vx = 0;
     }
 
-    /* --- jump --- */
+    /* --- jump / shoot --- */
     if ((g_trig & PAD_A) && p_on_ground) {
         p_vy = JUMP_V;
         p_on_ground = 0;
+        sfx_play(SFX_JUMP, 0);
+    }
+    if (g_trig & PAD_B) {
+        player_shoot();
     }
     if (!(pad & PAD_A) && p_vy < JUMP_CUT) {
         p_vy = JUMP_CUT; /* variable jump height */
@@ -131,12 +165,27 @@ void player_update(void)
     }
     p_y = ny;
 
+    /* --- receipt pickup probes (center of body, top and bottom) --- */
+    px = p_x >> 4;
+    py = p_y >> 4;
+    if (prop_at(px + 8, py + 8) & MT_PICKUP) {
+        level_collect(px + 8, py + 8);
+    }
+    if (prop_at(px + 8, py + 22) & MT_PICKUP) {
+        level_collect(px + 8, py + 22);
+    }
+
+    /* --- timers --- */
     ++p_anim;
+    if (p_iframes) --p_iframes;
+    if (p_coffee && (p_anim & 3) == 0) --p_coffee;
 
     DBG_PLAYER_X = (p_x >> 4) - cam_x; /* screen-space x */
     DBG_PLAYER_Y = p_y >> 4;
     DBG_T0 = cam_x & 0xff; /* camera position for the test harness */
     DBG_T1 = cam_x >> 8;
+    DBG_FLAGS = (p_has_shield ? 1 : 0) | (p_has_rocket ? 2 : 0) |
+                (p_coffee ? 4 : 0) | (p_iframes ? 8 : 0);
 }
 
 /* metasprites: dx, dy, tile, attr, ... 128 = end. attr 0x40 = hflip */
@@ -154,6 +203,10 @@ static const unsigned char ms_jump_l[]  = { 8,0,0,F, 0,0,1,F, 8,8,2,F, 0,8,3,F, 
 unsigned char player_draw(unsigned char sprid)
 {
     const unsigned char *ms;
+
+    /* flicker during mercy frames and as coffee runs out */
+    if (p_iframes && (p_anim & 2)) return sprid;
+    if (p_coffee && p_coffee < 30 && (p_anim & 2)) return sprid;
 
     if (!p_on_ground) {
         ms = p_facing ? ms_jump_l : ms_jump_r;

@@ -3,3 +3,9 @@
 C 1   # crate (solid)
 B 2   # brick (solid)
 = 3   # girder (one-way platform)
+r 4   # receipt (collectible)
+s 16 spawn  # stapler-crab enemy
+p 17 spawn  # paper plane enemy
+S 18 spawn  # deduction shield
+R 19 spawn  # receipt rocket
+K 20 spawn  # coffee of focus

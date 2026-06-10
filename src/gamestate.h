@@ -5,9 +5,15 @@ unsigned char title_run(void);
 unsigned char game_run(void);
 unsigned char level_done_run(void);
 
+unsigned char game_over_run(void);
+
 /* pads are polled once per frame by the active state's loop */
 extern unsigned char g_pad;  /* held buttons */
 extern unsigned char g_trig; /* newly pressed this frame */
+
+extern unsigned char g_lives;
+extern unsigned char g_world;
+extern unsigned char g_level;
 
 void load_bg_chr(void);
 void load_spr_chr(void);

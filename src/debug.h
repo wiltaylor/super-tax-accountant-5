@@ -13,8 +13,11 @@
 #define DBG_LIVES     (*(volatile unsigned char *)0xF5)
 #define DBG_HEARTBEAT (*(volatile unsigned char *)0xF6) /* ++ every main-loop frame */
 #define DBG_ERROR     (*(volatile unsigned char *)0xF7) /* 0 = ok */
-#define DBG_T0        (*(volatile unsigned char *)0xF8) /* scratch instrumentation */
-#define DBG_T1        (*(volatile unsigned char *)0xF9) /* scratch instrumentation */
+#define DBG_T0        (*(volatile unsigned char *)0xF8) /* cam_x lo */
+#define DBG_T1        (*(volatile unsigned char *)0xF9) /* cam_x hi */
+#define DBG_REFUND    (*(volatile unsigned char *)0xFA) /* receipts collected */
+#define DBG_FLAGS     (*(volatile unsigned char *)0xFB) /* 1=shield 2=rocket 4=coffee 8=iframes */
+#define DBG_ENTS      (*(volatile unsigned char *)0xFC) /* live entity count */
 #define DBG_MAGIC     (*(volatile unsigned char *)0xFF) /* 0xA5 once init is done */
 
 #define DBG_MAGIC_VAL 0xA5
