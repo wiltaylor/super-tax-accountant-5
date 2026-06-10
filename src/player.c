@@ -175,6 +175,11 @@ void player_update(void)
         level_collect(px + 8, py + 22);
     }
 
+    /* --- hazards (spikes): standing in/on them hurts --- */
+    if ((prop_at(px + 4, py + 23) | prop_at(px + 11, py + 23)) & MT_HAZARD) {
+        player_damage();
+    }
+
     /* --- timers --- */
     ++p_anim;
     if (p_iframes) --p_iframes;

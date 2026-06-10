@@ -54,7 +54,7 @@ end
 
 H.wait(100)
 enter_arena("run 1")
-H.assert_eq(D.level, 2, "test arena (level 2) loaded")
+H.assert_eq(D.level, 5, "test arena (level 5) loaded")
 
 -- === run 1: pickups, shooting, shield + rocket as hit absorbers ===
 hold_until({ right = true }, function()

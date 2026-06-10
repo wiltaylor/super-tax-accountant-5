@@ -36,7 +36,10 @@ enum {
 
 /* songs — ids match assets/music/ *.txt */
 enum {
-    SONG_TITLE = 0
+    SONG_TITLE = 0,
+    SONG_LEVEL = 1,
+    SONG_CLEAR = 2,
+    SONG_DEATH = 3
 };
 
 void __fastcall__ set_prg_bank(unsigned char bank);

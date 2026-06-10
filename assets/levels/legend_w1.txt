@@ -9,3 +9,4 @@ p 17 spawn  # paper plane enemy
 S 18 spawn  # deduction shield
 R 19 spawn  # receipt rocket
 K 20 spawn  # coffee of focus
+x 5   # pencil spikes (hazard)

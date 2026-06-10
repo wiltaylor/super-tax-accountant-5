@@ -26,8 +26,11 @@ static unsigned int hud_shown;
 extern const u8 w1_pool[];
 extern const u8 w1l1[];
 extern const u8 w1l2[];
+extern const u8 w1l3[];
+extern const u8 w1l4[];
+extern const u8 w1l5[];
 
-static const u8 *const w1_levels[] = { w1l1, w1l2 };
+static const u8 *const w1_levels[] = { w1l1, w1l2, w1l3, w1l4, w1l5 };
 
 unsigned int g_refund;
 
@@ -38,6 +41,7 @@ static const u8 mt_tiles[][4] = {
     { 0x44, 0x45, 0x46, 0x47 }, /* M_BRICK */
     { 0x48, 0x49, 0x4a, 0x4b }, /* M_GIRDER */
     { 0x4c, 0x4d, 0x4e, 0x4f }, /* M_RECEIPT */
+    { 0x50, 0x51, 0x52, 0x53 }, /* M_SPIKE */
 };
 
 static const u8 mt_props[] = {
@@ -46,6 +50,7 @@ static const u8 mt_props[] = {
     MT_SOLID,    /* M_BRICK */
     MT_PLATFORM, /* M_GIRDER */
     MT_PICKUP,   /* M_RECEIPT */
+    MT_HAZARD,   /* M_SPIKE */
 };
 
 static const u8 mt_pal[] = {
@@ -54,6 +59,7 @@ static const u8 mt_pal[] = {
     1, /* M_BRICK */
     2, /* M_GIRDER: steel */
     3, /* M_RECEIPT: paper */
+    2, /* M_SPIKE: steel pencils */
 };
 
 unsigned char prop_at(unsigned int x, unsigned char y)

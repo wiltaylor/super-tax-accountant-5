@@ -58,27 +58,40 @@ def parse_env(spec, path, n, signed=False):
 
 def parse_dir(music_dir):
     insts, songs = {}, {}
-    for path in sorted(glob.glob(os.path.join(music_dir, "*.txt"))):
+    paths = sorted(glob.glob(os.path.join(music_dir, "*.txt")))
+    # pass 1: instruments are global, collect them from every file first
+    for path in paths:
+        with open(path) as f:
+            for n, raw in enumerate(f, 1):
+                line = raw.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parts = line.split()
+                if parts[0] != "inst":
+                    continue
+                name = parts[1]
+                if name in insts:
+                    die(f"{path}:{n}: instrument {name!r} redefined")
+                a = parse_attrs(parts[2:])
+                insts[name] = Inst(
+                    name,
+                    len(insts),
+                    int(a.get("duty", "0")),
+                    parse_env(a.get("vol", "15"), path, n),
+                    parse_env(a["arp"], path, n, True) if "arp" in a else None,
+                    parse_env(a["pitch"], path, n, True) if "pitch" in a else None,
+                )
+    # pass 2: songs and channel streams
+    for path in paths:
         cur_song = None
         with open(path) as f:
             for n, raw in enumerate(f, 1):
-                line = raw.split("#", 1)[0].strip()
-                if not line:
+                line = raw.strip()
+                if not line or line.startswith("#"):
                     continue
                 parts = line.split()
                 if parts[0] == "inst":
-                    name = parts[1]
-                    if name in insts:
-                        die(f"{path}:{n}: instrument {name!r} redefined")
-                    a = parse_attrs(parts[2:])
-                    insts[name] = Inst(
-                        name,
-                        len(insts),
-                        int(a.get("duty", "0")),
-                        parse_env(a.get("vol", "15"), path, n),
-                        parse_env(a["arp"], path, n, True) if "arp" in a else None,
-                        parse_env(a["pitch"], path, n, True) if "pitch" in a else None,
-                    )
+                    continue  # handled in pass 1
                 elif parts[0] == "song":
                     name = parts[1]
                     flags = [p for p in parts[2:] if "=" not in p]

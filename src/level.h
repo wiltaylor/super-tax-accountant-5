@@ -13,6 +13,7 @@
 #define M_BRICK   2
 #define M_GIRDER  3
 #define M_RECEIPT 4
+#define M_SPIKE   5
 
 /* playfield geometry: 13 metatile rows below a 4-tile-row HUD strip */
 #define MAP_TOP_PX 32

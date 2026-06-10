@@ -42,8 +42,8 @@ unsigned char title_run(void)
             music_stop();
             g_lives = 3;
             g_world = 1;
-            /* debug: Select+Start starts the entity test arena (w1l2) */
-            g_level = (pad_state(0) & PAD_SELECT) ? 2 : 1;
+            /* debug: Select+Start starts the entity test arena (w1l5) */
+            g_level = (pad_state(0) & PAD_SELECT) ? 5 : 1;
             p_has_shield = 0;
             p_has_rocket = 0;
             return ST_GAME;

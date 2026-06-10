@@ -1,0 +1,15 @@
+# Non-looping jingles. Instruments come from title.txt.
+
+# level clear: "audit passed" fanfare
+song clear id=2 tempo=600 noloop
+sq1: inst=lead c4:2 e4:2 g4:2 c5:2 r:2 g4:2 c5:6
+sq2: inst=lead r:2 c4:2 e4:2 g4:2 r:2 e4:2 g4:6
+tri: inst=bass c3:4 g2:4 c2:8
+noi: inst=hat n12:2 r:6 n12:2 r:6
+
+# death: sad trombone, accountant style
+song death id=3 tempo=420 noloop
+sq1: inst=lead e4:3 eb4:3 d4:3 db4:6
+sq2: inst=pluck r:15
+tri: inst=bass a2:3 ab2:3 g2:3 f#2:6
+noi: inst=hat r:15

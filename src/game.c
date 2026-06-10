@@ -16,7 +16,7 @@ static const unsigned char game_bg_pal[16] = {
     0x0f, 0x30, 0x28, 0x21, /* pal 0: text (HUD) */
     0x0f, 0x27, 0x17, 0x30, /* pal 1: wood crates / brick */
     0x0f, 0x2d, 0x10, 0x16, /* pal 2: steel girders */
-    0x0f, 0x21, 0x11, 0x30,
+    0x0f, 0x30, 0x2a, 0x16, /* pal 3: receipt paper */
 };
 
 static const unsigned char game_spr_pal[16] = {
@@ -45,8 +45,13 @@ unsigned char game_run(void)
     level_load(g_world, g_level);
 
     /* HUD in both nametables so it survives horizontal scrolling */
-    put_str(NTADR_A(1, 1), "WORLD 1-1  REFUND $000000");
-    put_str(NTADR_B(1, 1), "WORLD 1-1  REFUND $000000");
+    {
+        static char hud[27] = "WORLD 1-1  REFUND $000000";
+        hud[6] = '0' + g_world;
+        hud[8] = '0' + g_level;
+        put_str(NTADR_A(1, 1), hud);
+        put_str(NTADR_B(1, 1), hud);
+    }
 
     player_init((u16)lvl_spawn_col << 4,
                 ((lvl_spawn_row + 1) << 4) + MAP_TOP_PX - 24);
@@ -60,6 +65,8 @@ unsigned char game_run(void)
     DBG_WORLD = g_world;
     DBG_LEVEL = g_level;
     DBG_LIVES = g_lives;
+
+    music_play(SONG_LEVEL);
 
     while (1) {
         ppu_wait_nmi();
@@ -84,8 +91,8 @@ unsigned char game_run(void)
         /* death: enemy hit without protection, or fell into a pit */
         if (p_dead || ((p_y >> 4) > 235 && p_vy > 0)) {
             u8 i;
-            sfx_play(SFX_HURT, 1);
-            for (i = 0; i < 60; ++i) {
+            music_play(SONG_DEATH);
+            for (i = 0; i < 90; ++i) {
                 ppu_wait_nmi();
                 ++DBG_HEARTBEAT;
             }
@@ -95,14 +102,11 @@ unsigned char game_run(void)
             return ST_GAME;
         }
 
-        /* reached the end of the level */
-        if ((p_x >> 4) >= (((u16)lvl_width - 3) << 4)) {
+        /* reached the end of the level (or debug skip with Select) */
+        if ((p_x >> 4) >= (((u16)lvl_width - 3) << 4) ||
+            (g_trig & PAD_SELECT)) {
             music_stop();
             return ST_LEVEL_DONE;
-        }
-
-        if (g_trig & PAD_SELECT) {
-            return ST_TITLE;
         }
     }
 }
@@ -120,11 +124,38 @@ unsigned char level_done_run(void)
     put_str(NTADR_A(8, 16), "DEDUCTIONS SECURED");
     scroll(0, 0);
     ppu_on_all();
+    music_play(SONG_CLEAR);
 
     for (i = 0; i < 180; ++i) {
         ppu_wait_nmi();
         ++DBG_HEARTBEAT;
     }
+
+    if (g_level >= 5) return ST_TITLE; /* test arena exits to title */
+    ++g_level;
+    if (g_level > 4) return ST_WORLD_CLEAR;
+    return ST_GAME;
+}
+
+unsigned char world_clear_run(void)
+{
+    u8 i;
+
+    ppu_off();
+    set_vram_update(NULL);
+    oam_clear();
+    vram_adr(NAMETABLE_A);
+    vram_fill(0, 1024);
+    put_str(NTADR_A(8, 12), "W-2 WAREHOUSE CLEAR!");
+    put_str(NTADR_A(6, 15), "THE AUDIT CONTINUES...");
+    scroll(0, 0);
+    ppu_on_all();
+
+    for (i = 0; i < 240; ++i) {
+        ppu_wait_nmi();
+        ++DBG_HEARTBEAT;
+    }
+    /* next world arrives in M7; loop back to the title for now */
     return ST_TITLE;
 }
 
