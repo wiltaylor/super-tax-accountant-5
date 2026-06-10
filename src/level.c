@@ -166,6 +166,13 @@ void vbuf_reset(void)
     vbuf[0] = NT_UPD_EOF;
 }
 
+/* register the buffer with neslib (for states that draw via the vbuf) */
+void vbuf_enable(void)
+{
+    vbuf_reset();
+    set_vram_update(vbuf);
+}
+
 /* queue column c's tiles (and, on odd columns, the pair's attrs) */
 static void queue_col(unsigned int c)
 {
@@ -224,9 +231,9 @@ void level_load(unsigned char world, unsigned char level)
 
     cam_x = 0;
     cam_max = ((u16)lvl_width << 4) - 256;
-    g_refund = 0;
+    /* g_refund persists across levels (it is the score); title resets it */
     hud_shown = 0xffff; /* force first HUD digit draw */
-    DBG_REFUND = 0;
+    DBG_REFUND = (u8)g_refund;
 
     for (c = 0; c < 17; ++c) {
         decode_col(c);

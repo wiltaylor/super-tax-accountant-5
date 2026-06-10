@@ -100,6 +100,7 @@ test: build
     cd {{root}}
     mkdir -p {{build_dir}}/test-results {{build_dir}}/screenshots
     rm -f {{build_dir}}/test-results/*.txt
+    python3 tools/test_password.py
     for t in tests/test_*.lua; do
         n=$(basename "$t" .lua)
         echo "== $n =="

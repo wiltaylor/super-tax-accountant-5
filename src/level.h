@@ -41,6 +41,7 @@ void camera_update(void);
 
 /* reset the per-frame vram buffer; call right after ppu_wait_nmi */
 void vbuf_reset(void);
+void vbuf_enable(void);
 
 /* collect the pickup metatile at world pixel (x, y): clears it from the
  * map + screen, bumps the refund counter, plays the sfx */

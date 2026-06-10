@@ -93,6 +93,10 @@ void main(void)
             set_prg_bank(6);
             state = ending_run();
             break;
+        case ST_PASSWORD:
+            set_prg_bank(6);
+            state = password_run();
+            break;
         default:
             state = ST_TITLE;
             break;

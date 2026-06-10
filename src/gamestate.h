@@ -8,6 +8,9 @@ unsigned char level_done_run(void);
 unsigned char game_over_run(void);
 unsigned char world_clear_run(void);
 unsigned char ending_run(void);
+unsigned char password_run(void);
+void pw_encode(char *out);          /* bank-6 overlay code */
+unsigned char pw_decode(const char *in);
 
 /* pads are polled once per frame by the active state's loop */
 extern unsigned char g_pad;  /* held buttons */

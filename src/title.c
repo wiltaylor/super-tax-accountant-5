@@ -3,6 +3,7 @@
 #include "debug.h"
 #include "gamestate.h"
 #include "player.h"
+#include "level.h"
 
 /* runs as a bank-6 overlay: main() maps bank 6 before calling title_run.
  * Never switch banks from code in this file. */
@@ -41,11 +42,21 @@ unsigned char title_run(void)
         ppu_wait_nmi();
         ++DBG_HEARTBEAT;
 
-        if (pad_trigger(0) & PAD_START) {
+        {
+        u8 trig = pad_trigger(0);
+        /* Select alone opens the password screen; Select+Start is the
+         * debug arena combo and falls through to the Start handler */
+        if ((trig & PAD_SELECT) && !(pad_state(0) & (PAD_START | PAD_B))) {
+            play_sfx(SFX_BLIP, 0);
+            music_stop();
+            return ST_PASSWORD;
+        }
+        if (trig & PAD_START) {
             play_sfx(SFX_START, 0);
             music_stop();
             g_lives = 3;
             g_world = 1;
+            g_refund = 0;
             /* debug: Select+Start = entity arena (l5); B+Start = boss
              * arena (l6), d-pad picks the world (up=2 left=3 down=4 right=5) */
             g_level = 1;
@@ -61,6 +72,7 @@ unsigned char title_run(void)
             p_has_shield = 0;
             p_has_rocket = 0;
             return ST_GAME;
+        }
         }
 
         /* blink PRESS START: hide/show by rewriting via the vram buffer

@@ -40,7 +40,8 @@ enum {
     SONG_LEVEL = 1,
     SONG_CLEAR = 2,
     SONG_DEATH = 3,
-    SONG_BOSS = 4
+    SONG_BOSS = 4,
+    SONG_LEVEL2 = 5
 };
 
 void __fastcall__ set_prg_bank(unsigned char bank);

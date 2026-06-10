@@ -9,6 +9,8 @@
 #pragma code-name ("BANK6_CODE")
 #pragma rodata-name ("BANK6_RODATA")
 
+static char pw_buf[9];
+
 unsigned char level_done_run(void)
 {
     u8 i;
@@ -53,6 +55,19 @@ unsigned char world_clear_run(void)
     put_str(NTADR_A(13, 14), "CLEAR!");
     put_str(NTADR_A(6, 17), "THE AUDIT CONTINUES...");
     put_str(NTADR_A(8, 20), "BONUS REFUND LIFE!");
+    {
+        /* password resumes at the NEXT world */
+        u8 w = g_world, l = g_level, v = g_lives;
+        g_world = (w < 5) ? w + 1 : 5;
+        g_level = 1;
+        ++g_lives;
+        pw_encode(pw_buf);
+        g_world = w;
+        g_level = l;
+        g_lives = v;
+        put_str(NTADR_A(7, 24), "PASSWORD:");
+        put_str(NTADR_A(17, 24), pw_buf);
+    }
     scroll(0, 0);
     ppu_on_all();
     play_song(SONG_CLEAR);
@@ -68,6 +83,7 @@ unsigned char world_clear_run(void)
     if (g_world > 5) return ST_ENDING;
     return ST_GAME;
 }
+
 
 unsigned char ending_run(void)
 {
@@ -109,6 +125,15 @@ unsigned char game_over_run(void)
     vram_fill(0, 1024);
     put_str(NTADR_A(11, 13), "GAME OVER");
     put_str(NTADR_A(7, 16), "THE IRS ALWAYS WINS");
+    {
+        u8 v = g_lives;
+        g_lives = 3;
+        g_level = 1;
+        pw_encode(pw_buf);
+        g_lives = v;
+        put_str(NTADR_A(7, 20), "PASSWORD:");
+        put_str(NTADR_A(17, 20), pw_buf);
+    }
     scroll(0, 0);
     ppu_on_all();
 

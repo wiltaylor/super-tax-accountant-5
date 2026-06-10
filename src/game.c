@@ -86,7 +86,7 @@ unsigned char game_run(void)
     DBG_LEVEL = g_level;
     DBG_LIVES = g_lives;
 
-    play_song(SONG_LEVEL);
+    play_song(g_world >= 3 ? SONG_LEVEL2 : SONG_LEVEL);
 
     while (1) {
         ppu_wait_nmi();
