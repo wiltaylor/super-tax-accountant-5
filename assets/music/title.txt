@@ -1,0 +1,33 @@
+# Title theme — "The Refund March". I-V-vi-IV in C, 64-row loop.
+# tempo = rows per minute (480 = 8 rows/sec, 2 rows per eighth = 120 BPM)
+
+song title id=0 tempo=480
+
+inst lead  duty=2 vol=13,12,10,8,6,5,4,4
+inst pluck duty=0 vol=9,7,5,3,2,1,0
+inst bass  duty=0 vol=15
+inst hat   duty=0 vol=8,4,2,0
+
+# melody
+sq1: inst=lead e4:2 g4:2 c5:2 g4:2 e4:2 g4:2 c5:4
+sq1: d4:2 g4:2 b4:2 g4:2 d4:2 g4:2 d5:4
+sq1: e4:2 a4:2 c5:2 a4:2 e4:2 a4:2 e5:4
+sq1: f4:2 a4:2 c5:2 a4:2 f5:4 e5:2 d5:2
+
+# arpeggio accompaniment
+sq2: inst=pluck c3:2 e3:2 g3:2 e3:2 c3:2 e3:2 g3:2 e3:2
+sq2: b2:2 d3:2 g3:2 d3:2 b2:2 d3:2 g3:2 d3:2
+sq2: a2:2 c3:2 e3:2 c3:2 a2:2 c3:2 e3:2 c3:2
+sq2: a2:2 c3:2 f3:2 c3:2 a2:2 c3:2 f3:2 c3:2
+
+# bass
+tri: inst=bass c2:4 c3:4 g2:4 c3:4
+tri: g2:4 g3:4 d3:4 g3:4
+tri: a2:4 a3:4 e3:4 a3:4
+tri: f2:4 f3:4 c3:4 f3:4
+
+# hats
+noi: inst=hat n12:2 n10:2 n12:2 n10:2 n12:2 n10:2 n12:2 n10:2
+noi: n12:2 n10:2 n12:2 n10:2 n12:2 n10:2 n12:2 n10:2
+noi: n12:2 n10:2 n12:2 n10:2 n12:2 n10:2 n12:2 n10:2
+noi: n12:2 n10:2 n12:2 n10:2 n12:2 n10:2 n12:2 n10:2

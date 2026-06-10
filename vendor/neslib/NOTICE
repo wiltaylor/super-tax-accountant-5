@@ -1,0 +1,6 @@
+source: https://github.com/jmk/cc65-nes-examples @ 1d883371ee0058d701c6a448243d131613e1c307
+local patches:
+  - neslib.s: nmi handler calls FamiToneUpdateBanked (defined in src/asm/crt0.s)
+    instead of FamiToneUpdate, because music data lives in switchable PRG bank 0.
+  - crt0.s/nrom_256_vert.cfg/music.s/sounds.s kept here as pristine reference;
+    the adapted versions used by the build are src/asm/crt0.s and cfg/game.cfg.

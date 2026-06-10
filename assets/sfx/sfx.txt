@@ -1,0 +1,5 @@
+# Sound effects. pitch is the raw APU period for squares (bigger = lower),
+# 0..15 for noise. ids are the SFX_* constants in src/defs.h — keep in sync.
+
+sfx blip  id=0 ch=sq1 duty=0 pitch=300,250 vol=10,0 frames=5
+sfx start id=1 ch=sq1 duty=2 pitch=700,100 vol=12,2 frames=14

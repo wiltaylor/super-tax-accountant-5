@@ -1,0 +1,6 @@
+build/
+rom/
+__pycache__/
+*.o
+*.dbg
+*.map
