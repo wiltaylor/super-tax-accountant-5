@@ -4,6 +4,11 @@
 #include "gamestate.h"
 #include "player.h"
 
+/* runs as a bank-6 overlay: main() maps bank 6 before calling title_run.
+ * Never switch banks from code in this file. */
+#pragma code-name ("BANK6_CODE")
+#pragma rodata-name ("BANK6_RODATA")
+
 static const unsigned char title_pal[16] = {
     0x0f, 0x30, 0x28, 0x21, /* white / yellow / cyan on black */
     0x0f, 0x28, 0x16, 0x30,
@@ -16,7 +21,6 @@ unsigned char title_run(void)
     u8 blink = 0;
 
     ppu_off();
-    set_prg_bank(0);
     load_bg_chr();
     pal_bg(title_pal);
     vram_adr(NAMETABLE_A);
@@ -31,7 +35,7 @@ unsigned char title_run(void)
 
     scroll(0, 0);
     ppu_on_all();
-    music_play(SONG_TITLE);
+    play_song(SONG_TITLE);
 
     while (1) {
         ppu_wait_nmi();
@@ -42,8 +46,10 @@ unsigned char title_run(void)
             music_stop();
             g_lives = 3;
             g_world = 1;
-            /* debug: Select+Start starts the entity test arena (w1l5) */
-            g_level = (pad_state(0) & PAD_SELECT) ? 5 : 1;
+            /* debug: Select+Start = entity arena (l5), B+Start = boss arena (l6) */
+            g_level = 1;
+            if (pad_state(0) & PAD_SELECT) g_level = 5;
+            else if (pad_state(0) & PAD_B) g_level = 6;
             p_has_shield = 0;
             p_has_rocket = 0;
             return ST_GAME;

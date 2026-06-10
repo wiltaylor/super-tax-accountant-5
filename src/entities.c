@@ -56,6 +56,13 @@ static void spawn_pending(void)
     }
 }
 
+/* free the player projectile (slot 0) — also used by boss.c on impact */
+void proj_free(void)
+{
+    e_type[0] = ET_NONE;
+    proj_active = 0;
+}
+
 void player_shoot(void)
 {
     if (!p_has_rocket || proj_active) return;
@@ -171,6 +178,19 @@ void ents_update(void)
             }
             break;
 
+        case ET_PAPER:
+            e_x[i] += e_vx[i];
+            ++e_timer[i];
+            if ((e_x[i] >> 4) + 16 < cam_x || (e_x[i] >> 4) > cam_x + 256) {
+                ent_free(i);
+                break;
+            }
+            if (hits_player(i, 8)) {
+                player_damage();
+                ent_free(i);
+            }
+            break;
+
         case ET_PROJ: {
             u8 j;
             u16 ex;
@@ -212,6 +232,7 @@ static const unsigned char ms_shield[]  = { 0,0,18,A2, 8,0,19,A2, 128 };
 static const unsigned char ms_rocket[]  = { 0,0,22,A2, 8,0,23,A2, 0,8,24,A2, 8,8,25,A2, 128 };
 static const unsigned char ms_coffee[]  = { 0,0,26,A2, 8,0,27,A2, 0,8,28,A2, 8,8,29,A2, 128 };
 static const unsigned char ms_proj[]    = { 0,0,30,A2, 128 };
+static const unsigned char ms_paper[]   = { 0,0,31,A1, 128 };
 
 unsigned char ents_draw(unsigned char sprid)
 {
@@ -227,6 +248,7 @@ unsigned char ents_draw(unsigned char sprid)
         switch (t) {
         case ET_STAPLER: ms = ms_stapler; break;
         case ET_PLANE:   ms = ms_plane; break;
+        case ET_PAPER:   ms = ms_paper; break;
         case ET_SHIELD:  ms = ms_shield; break;
         case ET_ROCKET:  ms = ms_rocket; break;
         case ET_COFFEE:  ms = ms_coffee; break;

@@ -17,7 +17,7 @@ H.wait(30)
 H.assert_eq(H.DBG.world, 1, "starts in world 1")
 H.assert_eq(H.DBG.level, 1, "starts in level 1")
 H.assert_alive(10, "main loop alive in game")
-H.assert_true(H.rd(0x014A) == 0, "title music stopped after Start")
+H.assert_true(H.rd(0x014A) ~= 0, "level music playing after Start")
 H.screenshot("gameplay_start")
 
 H.finish("test_boot")

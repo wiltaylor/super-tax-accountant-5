@@ -7,6 +7,7 @@ H.DBG = {
   state = 0xF0, world = 0xF1, level = 0xF2, px = 0xF3, py = 0xF4,
   lives = 0xF5, heartbeat = 0xF6, last_error = 0xF7,
   cam_lo = 0xF8, cam_hi = 0xF9, refund = 0xFA, flags = 0xFB, ents = 0xFC,
+  boss = 0xFD,
   magic = 0xFF,
 }
 -- flags bits: 1=shield 2=rocket 4=coffee 8=iframes

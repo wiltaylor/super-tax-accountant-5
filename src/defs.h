@@ -39,9 +39,14 @@ enum {
     SONG_TITLE = 0,
     SONG_LEVEL = 1,
     SONG_CLEAR = 2,
-    SONG_DEATH = 3
+    SONG_DEATH = 3,
+    SONG_BOSS = 4
 };
 
 void __fastcall__ set_prg_bank(unsigned char bank);
+unsigned char __fastcall__ get_prg_bank(void);
+
+/* music_play with bank 0 (music data) mapped; restores the caller's bank */
+void play_song(unsigned char song);
 
 #endif

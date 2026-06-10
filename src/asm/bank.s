@@ -8,7 +8,7 @@
 ; handler switches to bank 0 for the music driver and restores from the
 ; shadow, so main-thread code must write the shadow BEFORE the register.
 
-    .export _set_prg_bank
+    .export _set_prg_bank, _get_prg_bank
     .export banktable
     .exportzp cur_prg_bank
 
@@ -28,4 +28,10 @@ _set_prg_bank:
     sta cur_prg_bank    ; shadow first: an NMI landing here restores the new bank
     tax
     sta banktable,x
+    rts
+
+; unsigned char __fastcall__ get_prg_bank(void);
+_get_prg_bank:
+    lda cur_prg_bank
+    ldx #0
     rts

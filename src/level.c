@@ -10,10 +10,11 @@ unsigned char colbuf[32 * MAP_ROWS];
 unsigned int cam_x;
 unsigned char lvl_width;
 unsigned char lvl_spawn_col, lvl_spawn_row;
+unsigned char lvl_flags;
+unsigned int cam_max;
 
 static const u8 *lvl_pool; /* banked! valid only with the world bank mapped */
 static const u8 *lvl_cols;
-static unsigned int cam_max;
 static unsigned int next_col; /* next world column to decode/stream */
 
 /* per-frame vram update buffer: 2 tile columns + 7 attr writes
@@ -29,8 +30,9 @@ extern const u8 w1l2[];
 extern const u8 w1l3[];
 extern const u8 w1l4[];
 extern const u8 w1l5[];
+extern const u8 w1l6[];
 
-static const u8 *const w1_levels[] = { w1l1, w1l2, w1l3, w1l4, w1l5 };
+static const u8 *const w1_levels[] = { w1l1, w1l2, w1l3, w1l4, w1l5, w1l6 };
 
 unsigned int g_refund;
 
@@ -209,6 +211,7 @@ void level_load(unsigned char world, unsigned char level)
     lvl_width = hdr[0];
     lvl_spawn_col = hdr[1];
     lvl_spawn_row = hdr[2];
+    lvl_flags = hdr[4];
     spawn_off = hdr[5] | ((u16)hdr[6] << 8);
     lvl_cols = hdr + 7;
 
@@ -255,6 +258,27 @@ void level_collect(unsigned int x, unsigned char y)
     vbuf[i++] = 2;
     vbuf[i++] = 0;
     vbuf[i++] = 0;
+    vbuf[i] = NT_UPD_EOF;
+    vbuf_pos = i;
+}
+
+/* queue a small text write to both nametables (PPU on) */
+void hud_queue_text(unsigned char x, unsigned char y, const char *str)
+{
+    u8 i = vbuf_pos;
+    u16 a = NTADR_A(x, y);
+    u16 b = NTADR_B(x, y);
+    while (*str) {
+        vbuf[i++] = a >> 8;
+        vbuf[i++] = a & 0xff;
+        vbuf[i++] = *str - 0x20;
+        vbuf[i++] = b >> 8;
+        vbuf[i++] = b & 0xff;
+        vbuf[i++] = *str - 0x20;
+        ++a;
+        ++b;
+        ++str;
+    }
     vbuf[i] = NT_UPD_EOF;
     vbuf_pos = i;
 }

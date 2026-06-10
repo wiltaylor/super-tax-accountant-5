@@ -1,0 +1,23 @@
+# Boss theme — "The Auditron Cometh". Tense, driving D minor.
+
+song boss id=4 tempo=640
+
+sq1: inst=lead d4:2 d4:2 f4:2 d4:2 g4:2 f4:2 e4:2 d4:2
+sq1: d4:2 d4:2 f4:2 a4:2 bb4:2 a4:2 g4:2 f4:2
+sq1: d5:2 c5:2 bb4:2 a4:2 g4:2 bb4:2 a4:2 g4:2
+sq1: f4:2 g4:2 a4:2 f4:2 e4:4 r:4
+
+sq2: inst=pluck d3:2 r:2 d3:2 r:2 d3:2 r:2 d3:2 r:2
+sq2: d3:2 r:2 d3:2 r:2 d3:2 r:2 d3:2 r:2
+sq2: g3:2 r:2 g3:2 r:2 e3:2 r:2 e3:2 r:2
+sq2: f3:2 r:2 f3:2 r:2 a2:4 r:4
+
+tri: inst=bass d2:2 d3:2 d2:2 d3:2 d2:2 d3:2 d2:2 d3:2
+tri: d2:2 d3:2 d2:2 d3:2 d2:2 d3:2 d2:2 d3:2
+tri: g2:2 g3:2 g2:2 g3:2 a2:2 a3:2 a2:2 a3:2
+tri: f2:2 f3:2 f2:2 f3:2 a2:4 a2:4
+
+noi: inst=hat n13:1 n8:1 n10:2 n13:1 n8:1 n10:2 n13:1 n8:1 n10:2 n13:1 n8:1 n10:2
+noi: n13:1 n8:1 n10:2 n13:1 n8:1 n10:2 n13:1 n8:1 n10:2 n13:1 n8:1 n10:2
+noi: n13:1 n8:1 n10:2 n13:1 n8:1 n10:2 n13:1 n8:1 n10:2 n13:1 n8:1 n10:2
+noi: n13:1 n8:1 n10:2 n13:1 n8:1 n10:2 n13:2 n13:2 n10:4

@@ -24,6 +24,8 @@ extern unsigned char colbuf[32 * MAP_ROWS];
 
 extern unsigned int cam_x;       /* camera world x, pixels, forward-only */
 extern unsigned char lvl_width;  /* level width in metatile columns */
+extern unsigned char lvl_flags;  /* bit 0: level ends in a boss fight */
+extern unsigned int cam_max;     /* rightmost camera position */
 extern unsigned char lvl_spawn_col, lvl_spawn_row;
 
 unsigned char prop_at(unsigned int x, unsigned char y);
@@ -46,6 +48,7 @@ void level_collect(unsigned int x, unsigned char y);
 
 /* queue the HUD refund display if it changed (skips on busy frames) */
 void hud_update(void);
+void hud_queue_text(unsigned char x, unsigned char y, const char *str);
 
 extern unsigned int g_refund; /* receipts collected */
 

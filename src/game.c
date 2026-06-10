@@ -5,6 +5,7 @@
 #include "level.h"
 #include "player.h"
 #include "entities.h"
+#include "boss.h"
 
 unsigned char g_pad;
 unsigned char g_trig;
@@ -29,6 +30,7 @@ static const unsigned char game_spr_pal[16] = {
 unsigned char game_run(void)
 {
     u8 sprid;
+    u8 boss_hud = 0xff; /* last boss hp drawn to the HUD */
 
     ppu_off();
     oam_clear();
@@ -43,6 +45,7 @@ unsigned char game_run(void)
     vram_fill(0, 1024);
 
     level_load(g_world, g_level);
+    boss_reset();
 
     /* HUD in both nametables so it survives horizontal scrolling */
     {
@@ -66,7 +69,7 @@ unsigned char game_run(void)
     DBG_LEVEL = g_level;
     DBG_LIVES = g_lives;
 
-    music_play(SONG_LEVEL);
+    play_song(SONG_LEVEL);
 
     while (1) {
         ppu_wait_nmi();
@@ -78,6 +81,7 @@ unsigned char game_run(void)
 
         player_update();
         ents_update();
+        boss_update();
         camera_update();
         hud_update();
         scroll(cam_x & 0x1ff, 0);
@@ -86,12 +90,33 @@ unsigned char game_run(void)
 
         sprid = player_draw(0);
         sprid = ents_draw(sprid);
+        sprid = boss_draw(sprid);
         oam_hide_rest(sprid);
+
+        /* boss fight: starts when the camera reaches the arena */
+        if ((lvl_flags & 1) && !boss_done) {
+            if (!boss_active && cam_x >= cam_max) {
+                boss_start();
+                hud_queue_text(1, 2, "AUDITRON");
+                boss_hud = 0xff;
+            }
+            DBG_STATE = boss_active ? ST_BOSS : ST_GAME;
+            if (boss_active && boss_hud != boss_hp) {
+                static char hpstr[2] = "0";
+                boss_hud = boss_hp;
+                hpstr[0] = '0' + boss_hp;
+                hud_queue_text(10, 2, hpstr);
+            }
+        }
+        if (boss_done && boss_hud != 0xfe) {
+            boss_hud = 0xfe;
+            hud_queue_text(1, 2, "          ");
+        }
 
         /* death: enemy hit without protection, or fell into a pit */
         if (p_dead || ((p_y >> 4) > 235 && p_vy > 0)) {
             u8 i;
-            music_play(SONG_DEATH);
+            play_song(SONG_DEATH);
             for (i = 0; i < 90; ++i) {
                 ppu_wait_nmi();
                 ++DBG_HEARTBEAT;
@@ -102,80 +127,14 @@ unsigned char game_run(void)
             return ST_GAME;
         }
 
-        /* reached the end of the level (or debug skip with Select) */
-        if ((p_x >> 4) >= (((u16)lvl_width - 3) << 4) ||
+        /* reached the end of the level (or debug skip with Select);
+         * boss levels end only when the boss is down */
+        if (boss_done ||
+            (!(lvl_flags & 1) &&
+             (p_x >> 4) >= (((u16)lvl_width - 3) << 4)) ||
             (g_trig & PAD_SELECT)) {
             music_stop();
             return ST_LEVEL_DONE;
         }
     }
-}
-
-unsigned char level_done_run(void)
-{
-    u8 i;
-
-    ppu_off();
-    set_vram_update(NULL);
-    oam_clear();
-    vram_adr(NAMETABLE_A);
-    vram_fill(0, 1024);
-    put_str(NTADR_A(10, 13), "AUDIT PASSED!");
-    put_str(NTADR_A(8, 16), "DEDUCTIONS SECURED");
-    scroll(0, 0);
-    ppu_on_all();
-    music_play(SONG_CLEAR);
-
-    for (i = 0; i < 180; ++i) {
-        ppu_wait_nmi();
-        ++DBG_HEARTBEAT;
-    }
-
-    if (g_level >= 5) return ST_TITLE; /* test arena exits to title */
-    ++g_level;
-    if (g_level > 4) return ST_WORLD_CLEAR;
-    return ST_GAME;
-}
-
-unsigned char world_clear_run(void)
-{
-    u8 i;
-
-    ppu_off();
-    set_vram_update(NULL);
-    oam_clear();
-    vram_adr(NAMETABLE_A);
-    vram_fill(0, 1024);
-    put_str(NTADR_A(8, 12), "W-2 WAREHOUSE CLEAR!");
-    put_str(NTADR_A(6, 15), "THE AUDIT CONTINUES...");
-    scroll(0, 0);
-    ppu_on_all();
-
-    for (i = 0; i < 240; ++i) {
-        ppu_wait_nmi();
-        ++DBG_HEARTBEAT;
-    }
-    /* next world arrives in M7; loop back to the title for now */
-    return ST_TITLE;
-}
-
-unsigned char game_over_run(void)
-{
-    u8 i;
-
-    ppu_off();
-    set_vram_update(NULL);
-    oam_clear();
-    vram_adr(NAMETABLE_A);
-    vram_fill(0, 1024);
-    put_str(NTADR_A(11, 13), "GAME OVER");
-    put_str(NTADR_A(7, 16), "THE IRS ALWAYS WINS");
-    scroll(0, 0);
-    ppu_on_all();
-
-    for (i = 0; i < 240; ++i) {
-        ppu_wait_nmi();
-        ++DBG_HEARTBEAT;
-    }
-    return ST_TITLE;
 }

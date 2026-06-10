@@ -11,7 +11,8 @@ enum {
     ET_SHIELD = 18,  /* deduction shield pickup */
     ET_ROCKET = 19,  /* receipt rocket pickup */
     ET_COFFEE = 20,  /* coffee of focus pickup */
-    ET_PROJ = 21     /* player's receipt projectile */
+    ET_PROJ = 21,    /* player's receipt projectile */
+    ET_PAPER = 22    /* boss paper projectile */
 };
 
 extern unsigned char e_type[MAX_ENTS];
@@ -24,5 +25,6 @@ void ents_init(const unsigned char *spawn_list);
 void ents_update(void); /* spawn/AI/collide-with-player; sets p_* effects */
 unsigned char ents_draw(unsigned char sprid);
 void player_shoot(void);
+void proj_free(void);
 
 #endif
