@@ -7,7 +7,8 @@ build_dir := 'build'
 rom_dir   := 'rom'
 rom       := rom_dir / name + '.nes'
 cfg       := 'cfg/game.cfg'
-fceux     := env('FCEUX', 'fceux')
+# FCEUX's Qt window renders blank on native Wayland + NVIDIA; force XWayland
+fceux     := 'env QT_QPA_PLATFORM=xcb ' + env('FCEUX', 'fceux')
 root      := justfile_directory()
 cflags    := '-Oirs --static-locals --target nes --add-source -I vendor/neslib -I src'
 
