@@ -65,6 +65,12 @@ build: assets && check
 check:
     python3 tools/check_rom.py {{rom}}
 
+# Refresh the browser-playable copy of the ROM in docs/ (GitHub Pages)
+[group('build')]
+web: build
+    cp {{rom}} docs/game.nes
+    @echo "docs/ updated — commit it to publish via GitHub Pages"
+
 # Remove all build outputs
 [group('build')]
 clean:

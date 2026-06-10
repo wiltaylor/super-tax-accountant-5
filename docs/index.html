@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super Tax Accountant 5 — Play in your browser</title>
+<style>
+  :root {
+    --gold: #f8b800;
+    --red: #b40000;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #101018;
+    color: #e8e8e8;
+    font-family: "Courier New", monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+  }
+  h1 {
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-align: center;
+    margin: 8px 0 4px;
+    text-shadow: 3px 3px 0 var(--red);
+  }
+  .tagline { color: #9ad; margin: 0 0 20px; text-align: center; }
+  .frame {
+    position: relative;
+    background: #000;
+    border: 6px solid var(--red);
+    border-radius: 8px;
+    box-shadow: 0 0 40px rgba(180, 0, 0, 0.4);
+  }
+  canvas {
+    display: block;
+    width: 512px;
+    height: 480px;
+    max-width: calc(100vw - 60px);
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: rgba(0, 0, 0, 0.85);
+    cursor: pointer;
+    text-align: center;
+    padding: 16px;
+  }
+  #overlay img { width: 55%; max-width: 280px; border: 2px solid #333; }
+  #overlay .btn {
+    background: var(--red);
+    color: #fff;
+    border: 3px solid var(--gold);
+    padding: 12px 28px;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    cursor: pointer;
+  }
+  #overlay .btn:hover { background: #d42000; }
+  #status { color: #888; min-height: 1.2em; margin-top: 10px; }
+  table.controls {
+    margin-top: 18px;
+    border-collapse: collapse;
+    color: #bbb;
+  }
+  table.controls td {
+    border: 1px solid #333;
+    padding: 4px 14px;
+  }
+  table.controls td:first-child { color: var(--gold); }
+  .footer { margin-top: 22px; color: #667; font-size: 13px; text-align: center; }
+  .footer a { color: #9ad; }
+</style>
+</head>
+<body>
+  <h1>Super Tax Accountant 5</h1>
+  <p class="tagline">SAVE THE DAY. SAVE THE DEDUCTIONS.</p>
+
+  <div class="frame">
+    <canvas id="screen" width="256" height="240"></canvas>
+    <div id="overlay">
+      <img src="cover.png" alt="Super Tax Accountant 5 box art">
+      <button class="btn" id="power">&#9658; POWER ON</button>
+    </div>
+  </div>
+  <div id="status"></div>
+
+  <table class="controls">
+    <tr><td>Arrow keys</td><td>Move</td></tr>
+    <tr><td>X</td><td>A &mdash; jump (hold for higher)</td></tr>
+    <tr><td>Z</td><td>B &mdash; fire receipt rocket</td></tr>
+    <tr><td>Enter</td><td>Start</td></tr>
+    <tr><td>Right Shift</td><td>Select (password entry on the title)</td></tr>
+  </table>
+
+  <div class="footer">
+    A complete homebrew NES game (UNROM, 128KB) built entirely from text files.<br>
+    Emulation by <a href="https://github.com/bfirsh/jsnes">jsnes</a>.
+    Source &amp; build system in this repository.
+  </div>
+
+<script src="jsnes.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var SCREEN_W = 256, SCREEN_H = 240;
+  var canvas = document.getElementById("screen");
+  var ctx = canvas.getContext("2d");
+  var overlay = document.getElementById("overlay");
+  var status = document.getElementById("status");
+
+  var imageData = ctx.createImageData(SCREEN_W, SCREEN_H);
+  var frameBuf = new ArrayBuffer(imageData.data.length);
+  var buf8 = new Uint8ClampedArray(frameBuf);
+  var buf32 = new Uint32Array(frameBuf);
+
+  /* audio: ring buffer drained by a ScriptProcessorNode */
+  var AUDIO_BUFFERING = 512;
+  var SAMPLE_COUNT = 4 * 1024;
+  var SAMPLE_MASK = SAMPLE_COUNT - 1;
+  var audioL = new Float32Array(SAMPLE_COUNT);
+  var audioR = new Float32Array(SAMPLE_COUNT);
+  var writeIdx = 0, readIdx = 0;
+
+  var nes = new jsnes.NES({
+    onFrame: function (fb24) {
+      for (var i = 0; i < SCREEN_W * SCREEN_H; i++) {
+        buf32[i] = 0xff000000 | fb24[i];
+      }
+    },
+    onAudioSample: function (l, r) {
+      audioL[writeIdx & SAMPLE_MASK] = l;
+      audioR[writeIdx & SAMPLE_MASK] = r;
+      writeIdx++;
+    }
+  });
+
+  var KEYMAP = {
+    38: jsnes.Controller.BUTTON_UP,
+    40: jsnes.Controller.BUTTON_DOWN,
+    37: jsnes.Controller.BUTTON_LEFT,
+    39: jsnes.Controller.BUTTON_RIGHT,
+    88: jsnes.Controller.BUTTON_A,      /* X */
+    90: jsnes.Controller.BUTTON_B,      /* Z */
+    13: jsnes.Controller.BUTTON_START,  /* Enter */
+    16: jsnes.Controller.BUTTON_SELECT  /* Shift */
+  };
+
+  document.addEventListener("keydown", function (e) {
+    var b = KEYMAP[e.keyCode];
+    if (b !== undefined) {
+      nes.buttonDown(1, b);
+      e.preventDefault();
+    }
+  });
+  document.addEventListener("keyup", function (e) {
+    var b = KEYMAP[e.keyCode];
+    if (b !== undefined) {
+      nes.buttonUp(1, b);
+      e.preventDefault();
+    }
+  });
+
+  function startAudio() {
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    var actx = new AudioCtx();
+    var node = actx.createScriptProcessor(AUDIO_BUFFERING, 0, 2);
+    node.onaudioprocess = function (e) {
+      var outL = e.outputBuffer.getChannelData(0);
+      var outR = e.outputBuffer.getChannelData(1);
+      for (var i = 0; i < AUDIO_BUFFERING; i++) {
+        if (readIdx < writeIdx) {
+          outL[i] = audioL[readIdx & SAMPLE_MASK];
+          outR[i] = audioR[readIdx & SAMPLE_MASK];
+          readIdx++;
+        } else {
+          outL[i] = 0;
+          outR[i] = 0;
+        }
+      }
+    };
+    node.connect(actx.destination);
+  }
+
+  var running = false;
+  function loop() {
+    if (!running) return;
+    nes.frame();
+    imageData.data.set(buf8);
+    ctx.putImageData(imageData, 0, 0);
+    requestAnimationFrame(loop);
+  }
+
+  function powerOn() {
+    status.textContent = "Loading ROM...";
+    fetch("game.nes")
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.arrayBuffer();
+      })
+      .then(function (buf) {
+        var bytes = new Uint8Array(buf);
+        var rom = "";
+        for (var i = 0; i < bytes.length; i++) {
+          rom += String.fromCharCode(bytes[i]);
+        }
+        nes.loadROM(rom);
+        startAudio();
+        overlay.style.display = "none";
+        status.textContent = "";
+        running = true;
+        requestAnimationFrame(loop);
+      })
+      .catch(function (err) {
+        status.textContent = "Failed to load game.nes: " + err.message;
+      });
+  }
+
+  overlay.addEventListener("click", powerOn);
+})();
+</script>
+</body>
+</html>
